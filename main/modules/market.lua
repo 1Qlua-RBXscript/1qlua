@@ -11,7 +11,10 @@ return function(S)
     local StarterGui = S.StarterGui
     local mkColor = S.mkColor
     local SCRIPT_LAYER, CONFIG_FOLDER = S.SCRIPT_LAYER, S.CONFIG_FOLDER
-    local SUPABASE_URL, SUPABASE_KEY = S.SUPABASE_URL, S.SUPABASE_KEY
+    
+    -- ВСТАВЬ СЮДА СВОЮ ССЫЛКУ ОТ CLOUDFLARE (без слэша в конце):
+    local PB_URL = "https://after-argument-canal-remain.trycloudflare.com" 
+    
     local ConfigPage, MarketPage, CustomPage = S.ConfigPage, S.MarketPage, S.CustomPage
 
     local LocalConfigs = {}
@@ -159,16 +162,13 @@ return function(S)
     end
 
     ---------------------------------------------------------------
-    -- SUPABASE
+    -- POCKETBASE API
     ---------------------------------------------------------------
-    local function sbRequest(method, path, body)
+    local function pbRequest(method, path, body)
         local headers = {
-            ["apikey"] = SUPABASE_KEY,
-            ["Authorization"] = "Bearer "..SUPABASE_KEY,
-            ["Content-Type"] = "application/json",
-            ["Prefer"] = "return=representation",
+            ["Content-Type"] = "application/json"
         }
-        local opts = { Url = SUPABASE_URL..path, Method = method, Headers = headers }
+        local opts = { Url = PB_URL..path, Method = method, Headers = headers }
         if body then opts.Body = HttpService:JSONEncode(body) end
         local res
         if type(request) == "function" then
@@ -275,10 +275,11 @@ return function(S)
                 StatusLabel.Text = "Uploading..."; StatusLabel.TextColor3 = mkColor(220,220,120)
                 task.spawn(function()
                     local d = LocalConfigs[name]; if not d then return end
-                    local res = sbRequest("POST", "/configs", {
+                    -- Загрузка в PocketBase
+                    local res = pbRequest("POST", "/api/collections/configs/records", {
                         name=name, author=LocalPlayer.Name, data=d, likes=0,
                     })
-                    if res then
+                    if res and res.id then
                         StatusLabel.Text = "Uploaded: "..name
                         StatusLabel.TextColor3 = mkColor(120,220,120)
                     else
@@ -375,10 +376,10 @@ return function(S)
             bind(dlB.MouseButton1Click, function()
                 MarketStatus.Text = "Downloading..."; MarketStatus.TextColor3 = mkColor(220,220,120)
                 task.spawn(function()
-                    local res = sbRequest("GET", "/configs?id=eq."..tostring(cfg.id).."&select=*")
-                    if res and res[1] and res[1].data then
-                        local d = res[1].data
-                        local baseName = sanitizeName(res[1].name or cfg.name)
+                    -- В PocketBase данные приходят сразу в списке, не нужен доп. запрос
+                    if cfg.data then
+                        local d = cfg.data
+                        local baseName = sanitizeName(cfg.name)
                         local finalName, counter = baseName, 1
                         while LocalConfigs[finalName] do
                             counter = counter + 1
@@ -390,7 +391,7 @@ return function(S)
                         MarketStatus.Text = "Downloaded as '"..finalName.."'"
                         MarketStatus.TextColor3 = mkColor(120,220,120)
                     else
-                        MarketStatus.Text = "Download error"
+                        MarketStatus.Text = "Download error (no data)"
                         MarketStatus.TextColor3 = mkColor(255,120,120)
                     end
                 end)
@@ -405,11 +406,13 @@ return function(S)
             corner(likeB, 4); addBtnFx(likeB)
             bind(likeB.MouseButton1Click, function()
                 task.spawn(function()
-                    local r = sbRequest("POST", "/rpc/toggle_like", {
-                        cfg_id=cfg.id, usr_id=LocalPlayer.UserId,
+                    -- В PocketBase лайк делается через PATCH запрос
+                    local newLikes = (cfg.likes or 0) + 1
+                    local r = pbRequest("PATCH", "/api/collections/configs/records/"..cfg.id, {
+                        likes = newLikes
                     })
-                    if r ~= nil then
-                        cfg.likes = tonumber(r) or ((cfg.likes or 0)+1)
+                    if r and r.id then
+                        cfg.likes = r.likes
                         likeB.Text = "❤ "..tostring(cfg.likes)
                     end
                 end)
@@ -433,14 +436,15 @@ return function(S)
     bind(RefreshBtn.MouseButton1Click, function()
         MarketStatus.Text = "Loading..."; MarketStatus.TextColor3 = mkColor(220,220,120)
         task.spawn(function()
-            local res = sbRequest("GET", "/configs?select=id,name,author,likes,created_at&order=likes.desc")
-            if res and type(res) == "table" then
-                MarketAll = res
+            -- Запрос к PocketBase: сортировка по убыванию лайков
+            local res = pbRequest("GET", "/api/collections/configs/records?sort=-likes&perPage=100")
+            if res and res.items and type(res.items) == "table" then
+                MarketAll = res.items -- PocketBase хранит список в поле items
                 applyMarketFilter()
-                MarketStatus.Text = "Loaded: "..#res
+                MarketStatus.Text = "Loaded: "..#res.items
                 MarketStatus.TextColor3 = mkColor(120,220,120)
             else
-                MarketStatus.Text = "Error"
+                MarketStatus.Text = "Error loading market"
                 MarketStatus.TextColor3 = mkColor(255,120,120)
             end
         end)
