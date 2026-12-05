@@ -6,6 +6,26 @@ return function(S)
                 Triggerbot=false, TriggerButton=1, TriggerFOV=20,
                 TriggerCooldown=100, TriggerWallCheck=true, TriggerTeamCheck=false,
                 TriggerMaxDist=2000 },
+        
+        ESP = {
+            Enabled = false,
+            MaxDistance = 1000,
+            UpdateRate = 1/60,
+            Parts = {
+                Head     = { Enabled=true, Color=Color3.fromRGB(0,255,120) },
+                Torso    = { Enabled=true, Color=Color3.fromRGB(0,255,120) },
+                LeftArm  = { Enabled=true, Color=Color3.fromRGB(0,255,120) },
+                RightArm = { Enabled=true, Color=Color3.fromRGB(0,255,120) },
+                LeftLeg  = { Enabled=true, Color=Color3.fromRGB(0,255,120) },
+                RightLeg = { Enabled=true, Color=Color3.fromRGB(0,255,120) },
+            },
+            Skeleton  = { Enabled=true, Thickness=1.5, Transparency=0.30, HeadDot=true, HeadDotRadius=6, HeadOutline=true },
+            Box       = { Enabled=false, Mode="Full", Color=Color3.fromRGB(255,80,80), Thickness=1.5, Transparency=0.40, CornerSize=12 },
+            Text      = { Enabled=false, Color=Color3.fromRGB(255,255,255), Size=14, Outline=true, OutlineColor=Color3.fromRGB(0,0,0), ShowHealth=true, ShowDistance=true, StudsPerMeter=3.5 },
+            Direction = { Enabled=false },
+            Excluded  = {},
+        },
+
         Fling = { WalkFling=false, Power=10000, AntiFling=false, NoClip=false },
         Local = { SpeedEnabled=false, Speed=32, JumpEnabled=false, Jump=50,
                   FOVEnabled=false, FOV=70, ZoomEnabled=false, Zoom=128, DashDistance=15 },
