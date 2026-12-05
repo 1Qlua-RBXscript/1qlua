@@ -1,4 +1,4 @@
---[[ ESP PAGE v1.2 — Полностью исправленная версия ]]
+--[[ ESP PAGE v1.3 — Финальная безопасная версия ]]
 return function(S)
     local ESP = S.ESP
     if not ESP then
@@ -21,7 +21,7 @@ return function(S)
         ScrollBarThickness = 4,
         ScrollBarImageColor3 = S.mkColor(100,100,120),
         ScrollBarImageTransparency = 0.3,
-        Visible = false, -- Управляется через tabs.lua
+        Visible = false,
     })
     mk("UIPadding", Page, {
         PaddingTop = UDim.new(0,8), PaddingBottom = UDim.new(0,8),
@@ -118,35 +118,34 @@ return function(S)
         S.bind(S.UserInputService.InputEnded, function(i)
             if i.UserInputType==Enum.UserInputType.MouseButton1 or i.UserInputType==Enum.UserInputType.Touch then drag = false end
         end)
-        
-        return r -- ВАЖНО: возвращаем созданный Frame, иначе colorPick упадет
     end
 
+    -- Безопасный colorPicker без .Position (использует UIListLayout)
     local function colorPick(parent, text, def, cb, order)
-        local r = row(parent, order, 125) -- Увеличили высоту для 3-х слайдеров
-        mk("TextLabel", r, {BackgroundTransparency=1, Size=UDim2.new(1,-32,0,16),
+        local r = mk("Frame", parent, {
+            BackgroundTransparency=1, Size=UDim2.new(1,0,0,0), 
+            AutomaticSize=Enum.AutomaticSize.Y, LayoutOrder=order
+        })
+        mk("UIListLayout", r, {Padding=UDim.new(0,4), SortOrder=Enum.SortOrder.LayoutOrder})
+        
+        local head = mk("Frame", r, {BackgroundTransparency=1, Size=UDim2.new(1,0,0,20), LayoutOrder=1})
+        mk("TextLabel", head, {BackgroundTransparency=1, Size=UDim2.new(1,-32,0,16),
             Font=Enum.Font.Gotham, Text=text, TextSize=12,
             TextXAlignment=Enum.TextXAlignment.Left, TextColor3=S.mkColor(220,220,240)})
-        local prev = mk("Frame", r, {BackgroundColor3=def, BorderSizePixel=0,
+        local prev = mk("Frame", head, {BackgroundColor3=def, BorderSizePixel=0,
             Size=UDim2.fromOffset(24,16), Position=UDim2.new(1,-24,0,0)})
         corner(prev, 3); stroke(prev, S.mkColor(0,0,0), 1)
-        local rr,gg,bb = math.floor(def.R*255),math.floor(def.G*255),math.floor(def.B*255)
         
+        local rr,gg,bb = math.floor(def.R*255),math.floor(def.G*255),math.floor(def.B*255)
         local function upd()
             local c = Color3.fromRGB(rr,gg,bb)
             prev.BackgroundColor3 = c
             cb(c)
         end
         
-        -- Теперь безопасно, так как slider возвращает r
-        local s1 = slider(r, "R", 0,255,rr, function(v) rr=v; upd() end, 2)
-        if s1 then s1.Position = UDim2.new(0,0,0,20) end
-        
-        local s2 = slider(r, "G", 0,255,gg, function(v) gg=v; upd() end, 3)
-        if s2 then s2.Position = UDim2.new(0,0,0,55) end
-        
-        local s3 = slider(r, "B", 0,255,bb, function(v) bb=v; upd() end, 4)
-        if s3 then s3.Position = UDim2.new(0,0,0,90) end
+        slider(r, "R", 0,255,rr, function(v) rr=v; upd() end, 2)
+        slider(r, "G", 0,255,gg, function(v) gg=v; upd() end, 3)
+        slider(r, "B", 0,255,bb, function(v) bb=v; upd() end, 4)
     end
 
     -- ============ ФИГУРА ЧЕЛОВЕКА ============
@@ -308,6 +307,6 @@ return function(S)
     S.TabPages = S.TabPages or {}
     S.TabPages["ESP"] = Page
     
-    print("[ESP Page] Страница успешно создана и добавлена в S.TabPages")
+    print("[ESP Page] Страница ESP успешно загружена и добавлена в TabPages")
     return { Name = "ESP", Page = Page }
 end
