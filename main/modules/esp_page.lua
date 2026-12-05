@@ -1,4 +1,4 @@
---[[ ESP PAGE v1.1 — Адаптировано под S.PageContainer и S.TabPages ]]
+--[[ ESP PAGE v1.2 — Полностью исправленная версия ]]
 return function(S)
     local ESP = S.ESP
     if not ESP then
@@ -118,10 +118,12 @@ return function(S)
         S.bind(S.UserInputService.InputEnded, function(i)
             if i.UserInputType==Enum.UserInputType.MouseButton1 or i.UserInputType==Enum.UserInputType.Touch then drag = false end
         end)
+        
+        return r -- ВАЖНО: возвращаем созданный Frame, иначе colorPick упадет
     end
 
     local function colorPick(parent, text, def, cb, order)
-        local r = row(parent, order, 92)
+        local r = row(parent, order, 125) -- Увеличили высоту для 3-х слайдеров
         mk("TextLabel", r, {BackgroundTransparency=1, Size=UDim2.new(1,-32,0,16),
             Font=Enum.Font.Gotham, Text=text, TextSize=12,
             TextXAlignment=Enum.TextXAlignment.Left, TextColor3=S.mkColor(220,220,240)})
@@ -135,9 +137,16 @@ return function(S)
             prev.BackgroundColor3 = c
             cb(c)
         end
-        slider(r, "R", 0,255,rr, function(v) rr=v; upd() end, 2).Position = UDim2.new(0,0,0,20)
-        slider(r, "G", 0,255,gg, function(v) gg=v; upd() end, 3).Position = UDim2.new(0,0,0,44)
-        slider(r, "B", 0,255,bb, function(v) bb=v; upd() end, 4).Position = UDim2.new(0,0,0,68)
+        
+        -- Теперь безопасно, так как slider возвращает r
+        local s1 = slider(r, "R", 0,255,rr, function(v) rr=v; upd() end, 2)
+        if s1 then s1.Position = UDim2.new(0,0,0,20) end
+        
+        local s2 = slider(r, "G", 0,255,gg, function(v) gg=v; upd() end, 3)
+        if s2 then s2.Position = UDim2.new(0,0,0,55) end
+        
+        local s3 = slider(r, "B", 0,255,bb, function(v) bb=v; upd() end, 4)
+        if s3 then s3.Position = UDim2.new(0,0,0,90) end
     end
 
     -- ============ ФИГУРА ЧЕЛОВЕКА ============
