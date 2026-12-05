@@ -12,7 +12,7 @@ return function(S)
     local mkColor = S.mkColor
     local SCRIPT_LAYER, CONFIG_FOLDER = S.SCRIPT_LAYER, S.CONFIG_FOLDER
     
-    -- ВСТАВЬ СЮДА СВОЮ ССЫЛКУ ОТ CLOUDFLARE (без слэша в конце):
+    -- ТВОЯ ССЫЛКА УЖЕ ВСТАВЛЕНА ЗДЕСЬ
     local PB_URL = "https://after-argument-canal-remain.trycloudflare.com" 
     
     local ConfigPage, MarketPage, CustomPage = S.ConfigPage, S.MarketPage, S.CustomPage
@@ -165,24 +165,29 @@ return function(S)
     -- POCKETBASE API
     ---------------------------------------------------------------
     local function pbRequest(method, path, body)
-        local headers = {
-            ["Content-Type"] = "application/json"
-        }
+        local headers = { ["Content-Type"] = "application/json" }
         local opts = { Url = PB_URL..path, Method = method, Headers = headers }
         if body then opts.Body = HttpService:JSONEncode(body) end
+        
         local res
         if type(request) == "function" then
             local ok, r = pcall(request, opts); if ok and type(r)=="table" then res = r end
-        end
-        if not res and type(http_request) == "function" then
+        elseif type(http_request) == "function" then
             local ok, r = pcall(http_request, opts); if ok and type(r)=="table" then res = r end
-        end
-        if not res and type(http) == "table" and type(http.request) == "function" then
+        elseif type(http) == "table" and type(http.request) == "function" then
             local ok, r = pcall(http.request, opts); if ok and type(r)=="table" then res = r end
         end
-        if not res then return nil end
+        
+        if not res then 
+            warn("[Market] ОШИБКА: Экзекутор не поддерживает HTTP-запросы!")
+            return nil 
+        end
+        
         local raw = res.Body or res.body or ""
         if type(raw) ~= "string" then raw = tostring(raw) end
+        
+        print("[Market] Запрос к PocketBase. Статус ответа:", res.StatusCode or res.status)
+        
         if raw == "" then return {}, nil, res.StatusCode or 200 end
         local okJ, d = pcall(function() return HttpService:JSONDecode(raw) end)
         if not okJ then return nil end
@@ -208,6 +213,7 @@ return function(S)
             end
         end
     end
+    
     local function writeLocalConfig(name, data)
         if type(writefile) ~= "function" then return false end
         data.meta = data.meta or {}; data.meta.created = os.time()
@@ -215,6 +221,7 @@ return function(S)
         if ok then LocalConfigs[name] = data end
         return ok
     end
+    
     local function deleteLocalConfig(name)
         if type(delfile) == "function" then pcall(delfile, CONFIG_FOLDER.."/"..name..".json") end
         LocalConfigs[name] = nil
@@ -264,6 +271,7 @@ return function(S)
                 StatusLabel.Text = "Loaded: "..name
                 StatusLabel.TextColor3 = mkColor(120,220,120)
             end)
+            
             local upB = mk("TextButton", row, {
                 Position=UDim2.new(1,-176,0,3), Size=UDim2.fromOffset(88,26),
                 Text="Upload", TextColor3=mkColor(20,20,20),
@@ -275,7 +283,6 @@ return function(S)
                 StatusLabel.Text = "Uploading..."; StatusLabel.TextColor3 = mkColor(220,220,120)
                 task.spawn(function()
                     local d = LocalConfigs[name]; if not d then return end
-                    -- Загрузка в PocketBase
                     local res = pbRequest("POST", "/api/collections/configs/records", {
                         name=name, author=LocalPlayer.Name, data=d, likes=0,
                     })
@@ -283,11 +290,12 @@ return function(S)
                         StatusLabel.Text = "Uploaded: "..name
                         StatusLabel.TextColor3 = mkColor(120,220,120)
                     else
-                        StatusLabel.Text = "Upload failed"
+                        StatusLabel.Text = "Upload failed (F9 check)"
                         StatusLabel.TextColor3 = mkColor(255,120,120)
                     end
                 end)
             end)
+            
             local delB = mk("TextButton", row, {
                 Position=UDim2.new(1,-82,0,3), Size=UDim2.fromOffset(72,26),
                 BackgroundColor3=mkColor(160,45,60), Text="Delete",
@@ -376,7 +384,6 @@ return function(S)
             bind(dlB.MouseButton1Click, function()
                 MarketStatus.Text = "Downloading..."; MarketStatus.TextColor3 = mkColor(220,220,120)
                 task.spawn(function()
-                    -- В PocketBase данные приходят сразу в списке, не нужен доп. запрос
                     if cfg.data then
                         local d = cfg.data
                         local baseName = sanitizeName(cfg.name)
@@ -396,6 +403,7 @@ return function(S)
                     end
                 end)
             end)
+            
             local likeB = mk("TextButton", row, {
                 Position=UDim2.new(1,-94,0,9), Size=UDim2.fromOffset(84,28),
                 BackgroundColor3=Config.UI.Button,
@@ -406,7 +414,6 @@ return function(S)
             corner(likeB, 4); addBtnFx(likeB)
             bind(likeB.MouseButton1Click, function()
                 task.spawn(function()
-                    -- В PocketBase лайк делается через PATCH запрос
                     local newLikes = (cfg.likes or 0) + 1
                     local r = pbRequest("PATCH", "/api/collections/configs/records/"..cfg.id, {
                         likes = newLikes
@@ -414,6 +421,8 @@ return function(S)
                     if r and r.id then
                         cfg.likes = r.likes
                         likeB.Text = "❤ "..tostring(cfg.likes)
+                    else
+                        MarketStatus.Text = "Like failed (F9 check)"; MarketStatus.TextColor3 = mkColor(255,120,120)
                     end
                 end)
             end)
@@ -433,13 +442,13 @@ return function(S)
     bind(SearchBox:GetPropertyChangedSignal("Text"), function()
         if applyMarketFilter then applyMarketFilter() end
     end)
+    
     bind(RefreshBtn.MouseButton1Click, function()
         MarketStatus.Text = "Loading..."; MarketStatus.TextColor3 = mkColor(220,220,120)
         task.spawn(function()
-            -- Запрос к PocketBase: сортировка по убыванию лайков
             local res = pbRequest("GET", "/api/collections/configs/records?sort=-likes&perPage=100")
             if res and res.items and type(res.items) == "table" then
-                MarketAll = res.items -- PocketBase хранит список в поле items
+                MarketAll = res.items
                 applyMarketFilter()
                 MarketStatus.Text = "Loaded: "..#res.items
                 MarketStatus.TextColor3 = mkColor(120,220,120)
@@ -460,28 +469,16 @@ return function(S)
         if not script or not script.code or script.code == "" then return end
         task.spawn(function()
             local loader = loadstring or load
-            if not loader then
-                warn("[Custom Script] loadstring not available")
-                return
-            end
+            if not loader then warn("[Custom Script] loadstring not available"); return end
             local fn, err = loader(script.code)
             if not fn then
                 warn("[Custom Script Load Error] "..tostring(err))
-                pcall(function()
-                    StarterGui:SetCore("SendNotification", {
-                        Title="Custom Script", Text="Load error: "..tostring(err), Duration=3 })
-                end)
+                pcall(function() StarterGui:SetCore("SendNotification", { Title="Custom Script", Text="Load error: "..tostring(err), Duration=3 }) end)
                 return
             end
             local ok, err2 = pcall(fn)
-            if not ok then
-                warn("[Custom Script Runtime Error] "..tostring(err2))
-            else
-                pcall(function()
-                    StarterGui:SetCore("SendNotification", {
-                        Title="Custom Script", Text="Executed: "..tostring(script.name), Duration=2 })
-                end)
-            end
+            if not ok then warn("[Custom Script Runtime Error] "..tostring(err2))
+            else pcall(function() StarterGui:SetCore("SendNotification", { Title="Custom Script", Text="Executed: "..tostring(script.name), Duration=2 }) end) end
         end)
     end
 
@@ -558,7 +555,6 @@ return function(S)
         end
     end
 
-    -- Add Script Modal
     bind(AddScriptBtn.MouseButton1Click, function()
         local overlay = mk("Frame", S.Gui, {
             Name="AddScriptOverlay", Size=UDim2.fromScale(1,1),
