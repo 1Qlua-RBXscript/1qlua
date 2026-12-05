@@ -12,7 +12,7 @@ return function(S)
     local NAV_W, NAV_H = 108, 32
     local GAP = 8
 
-    local TabOrder = { "Aim", "Fling", "Local", "Teleport", "Graphics", "Config", "Market", "Custom", "Settings" }
+    local TabOrder = { "Aim", "Fling", "Local", "Teleport", "ESP", "Graphics", "Config", "Market", "Custom", "Settings" }
     local TabButtons = {}
     local CurrentTab, tabSwitching = "Aim", false
 
