@@ -1,11 +1,11 @@
-
---[[ ESP PAGE v2.0 — Полностью в дизайне меню (как aim_page) ]]
+--[[ ESP PAGE v2.1 — Полностью стабильная версия ]]
 return function(S)
-    local ESP = S.ESP
-    if not ESP then return end
-    local C = ESP.Config
-    local Config = S.Config
+    -- Защита от отсутствия конфига или ESP (чтобы не ломать загрузчик)
+    if not S or not S.Config then return end
     
+    local ESP = S.ESP
+    local Config = S.Config
+
     local mk, corner, addBtnFx = S.mk, S.corner, S.addBtnFx
     local bind = S.bind
     local settingBlock = S.settingBlock
@@ -15,6 +15,20 @@ return function(S)
     local registerRefresh = S.registerRefresh
     local mkColor, COLOR_ON, COLOR_OFF = S.mkColor, S.COLOR_ON, S.COLOR_OFF
     local saveSettingsFull = S.saveSettingsFull
+
+    -- Если ESP модуль не загрузился, рисуем заглушку
+    if not ESP then
+        local P = S.ESPPage or mk("Frame", S.PageContainer, {Size=UDim2.fromScale(1,1), BackgroundTransparency=1, Visible=false})
+        S.TabPages = S.TabPages or {}
+        S.TabPages["ESP"] = P
+        mk("TextLabel", P, {
+            BackgroundTransparency=1, Size=UDim2.fromScale(1,1), Font=Enum.Font.Gotham,
+            Text="ESP module failed to load.", TextColor3=COLOR_OFF, TextSize=16
+        })
+        return { Name = "ESP", Page = P }
+    end
+
+    local C = ESP.Config
 
     -- ============ СОЗДАНИЕ СТРАНИЦЫ ============
     local P = S.ESPPage
@@ -52,12 +66,14 @@ return function(S)
         Position=UDim2.new(0.97,-1,0.2,0), Size=UDim2.fromOffset(7,18), ZIndex=4,
     })
     corner(EspInd, 5)
+    
     local function refreshEspToggle()
         EspToggleBtn.Text = "ESP: "..(C.Enabled and "ON" or "OFF")
         EspToggleBtn.TextColor3 = C.Enabled and mkColor(220,220,225) or COLOR_OFF
         EspInd.BackgroundColor3 = C.Enabled and COLOR_ON or COLOR_OFF
     end
     refreshEspToggle()
+    
     bind(EspToggleBtn.MouseButton1Click, function()
         C.Enabled = not C.Enabled
         refreshEspToggle()
@@ -113,17 +129,17 @@ return function(S)
                 S.openColorPicker(C.Parts[name].Color, data.Label.." Color", function(c)
                     C.Parts[name].Color = c
                     applyVisual()
-                    if S.ESP then S.ESP.applyStyles() end
+                    if S.ESP and S.ESP.applyStyles then S.ESP.applyStyles() end
                     if saveSettingsFull then saveSettingsFull() end
                 end)
             end
         end)
         
         -- ПКМ = включить/выключить часть
-        bind(b.MouseButton2Click, function()
+        bind(b.MouseButton2Down, function()
             C.Parts[name].Enabled = not C.Parts[name].Enabled
             applyVisual()
-            if S.ESP then S.ESP.applyStyles() end
+            if S.ESP and S.ESP.applyStyles then S.ESP.applyStyles() end
             if saveSettingsFull then saveSettingsFull() end
         end)
     end
@@ -141,8 +157,11 @@ return function(S)
     
     toggleButton(P, "Skeleton Enabled", C.Skeleton.Enabled,
         UDim2.fromOffset(RX,140), UDim2.fromOffset(RW,20),
-        function(v) C.Skeleton.Enabled = v; if S.ESP then S.ESP.applyStyles() end; if saveSettingsFull then saveSettingsFull() end end,
-        function() return C.Skeleton.Enabled end)
+        function(v) 
+            C.Skeleton.Enabled = v
+            if S.ESP and S.ESP.applyStyles then S.ESP.applyStyles() end
+            if saveSettingsFull then saveSettingsFull() end 
+        end, function() return C.Skeleton.Enabled end)
         
     local thickIn = settingBlock(P, "Thickness", C.Skeleton.Thickness,
         UDim2.fromOffset(RX,170), UDim2.fromOffset(RW,44), 11,
@@ -150,7 +169,7 @@ return function(S)
     bind(thickIn.FocusLost, function()
         C.Skeleton.Thickness = math.clamp(tonumber(thickIn.Text) or 1.5, 0.5, 5)
         thickIn.Text = tostring(C.Skeleton.Thickness)
-        if S.ESP then S.ESP.applySkeleton() end
+        if S.ESP and S.ESP.applySkeleton then S.ESP.applySkeleton() end
         if saveSettingsFull then saveSettingsFull() end
     end)
 
@@ -160,30 +179,34 @@ return function(S)
     bind(transpIn.FocusLost, function()
         C.Skeleton.Transparency = math.clamp(tonumber(transpIn.Text) or 0.3, 0, 1)
         transpIn.Text = tostring(C.Skeleton.Transparency)
-        if S.ESP then S.ESP.applySkeleton() end
+        if S.ESP and S.ESP.applySkeleton then S.ESP.applySkeleton() end
         if saveSettingsFull then saveSettingsFull() end
     end)
 
     toggleButton(P, "Head Dot", C.Skeleton.HeadDot,
         UDim2.fromOffset(RX,278), UDim2.fromOffset(RW/2-5,20),
-        function(v) C.Skeleton.HeadDot = v; if S.ESP then S.ESP.applyStyles() end; if saveSettingsFull then saveSettingsFull() end,
-        function() return C.Skeleton.HeadDot end)
+        function(v) 
+            C.Skeleton.HeadDot = v
+            if S.ESP and S.ESP.applyStyles then S.ESP.applyStyles() end
+            if saveSettingsFull then saveSettingsFull() end 
+        end, function() return C.Skeleton.HeadDot end)
         
     toggleButton(P, "Head Outline", C.Skeleton.HeadOutline,
         UDim2.fromOffset(RX+RW/2+5,278), UDim2.fromOffset(RW/2-5,20),
-        function(v) C.Skeleton.HeadOutline = v; if S.ESP then S.ESP.applyStyles() end; if saveSettingsFull then saveSettingsFull() end,
-        function() return C.Skeleton.HeadOutline end)
+        function(v) 
+            C.Skeleton.HeadOutline = v
+            if S.ESP and S.ESP.applyStyles then S.ESP.applyStyles() end
+            if saveSettingsFull then saveSettingsFull() end 
+        end, function() return C.Skeleton.HeadOutline end)
 
     colorSwatch(P, "GLOBAL SKELETON COLOR", UDim2.fromOffset(RX,310), UDim2.fromOffset(RW,42),
         function() return C.Parts.Head.Color end,
         function(c)
             for name, _ in pairs(partsData) do
                 C.Parts[name].Color = c
-                if partButtons[name] then
-                    partButtons[name].BackgroundColor3 = c
-                end
+                if partButtons[name] then partButtons[name].BackgroundColor3 = c end
             end
-            if S.ESP then S.ESP.applyStyles() end
+            if S.ESP and S.ESP.applyStyles then S.ESP.applyStyles() end
             if saveSettingsFull then saveSettingsFull() end
         end, "Global Skeleton Color")
 
@@ -198,24 +221,34 @@ return function(S)
     -- Левая колонка (Боксы)
     toggleButton(P, "Show Box", C.Box.Enabled,
         UDim2.fromOffset(20,400), UDim2.fromOffset(236,20),
-        function(v) C.Box.Enabled = v; if saveSettingsFull then saveSettingsFull() end,
-        function() return C.Box.Enabled end)
+        function(v) 
+            C.Box.Enabled = v
+            if saveSettingsFull then saveSettingsFull() end 
+        end, function() return C.Box.Enabled end)
         
     colorSwatch(P, "BOX COLOR", UDim2.fromOffset(20,430), UDim2.fromOffset(236,42),
         function() return C.Box.Color end,
-        function(c) C.Box.Color = c; if S.ESP then S.ESP.applyBox() end; if saveSettingsFull then saveSettingsFull() end,
-        "Box Color")
+        function(c) 
+            C.Box.Color = c
+            if S.ESP and S.ESP.applyBox then S.ESP.applyBox() end
+            if saveSettingsFull then saveSettingsFull() end 
+        end, "Box Color")
 
     -- Правая колонка (Текст)
     toggleButton(P, "Show Health", C.Text.ShowHealth,
         UDim2.fromOffset(272,400), UDim2.fromOffset(236,20),
-        function(v) C.Text.ShowHealth = v; if saveSettingsFull then saveSettingsFull() end,
-        function() return C.Text.ShowHealth end)
+        function(v) 
+            C.Text.ShowHealth = v
+            if saveSettingsFull then saveSettingsFull() end 
+        end, function() return C.Text.ShowHealth end)
         
     colorSwatch(P, "TEXT COLOR", UDim2.fromOffset(272,430), UDim2.fromOffset(236,42),
         function() return C.Text.Color end,
-        function(c) C.Text.Color = c; if S.ESP then S.ESP.applyText() end; if saveSettingsFull then saveSettingsFull() end,
-        "Text Color")
+        function(c) 
+            C.Text.Color = c
+            if S.ESP and S.ESP.applyText then S.ESP.applyText() end
+            if saveSettingsFull then saveSettingsFull() end 
+        end, "Text Color")
 
     -- ============ СПИСОК ИСКЛЮЧЕНИЙ ============
     mk("TextLabel", P, {
@@ -245,11 +278,10 @@ return function(S)
         
         for _, plr in ipairs(players) do
             if plr ~= S.LocalPlayer then
-                local isExcluded = ESP.isExcluded(plr)
+                local isExcluded = ESP.isExcluded and ESP.isExcluded(plr)
                 
-                -- Используем стандартный selectBtn
                 local btn = selectBtn(PlayerList, plr.Name, UDim2.fromOffset(0,0), UDim2.new(1,0,0,28), function() 
-                    ESP.setExcluded(plr.UserId, not isExcluded)
+                    if ESP.setExcluded then ESP.setExcluded(plr.UserId, not isExcluded) end
                     if saveSettingsFull then saveSettingsFull() end
                     refreshPlayerList()
                 end)
@@ -267,13 +299,13 @@ return function(S)
     end
     
     if S.Players then
-        S.bind(S.Players.PlayerAdded, function() task.wait(1); refreshPlayerList() end)
-        S.bind(S.Players.PlayerRemoving, function() task.wait(1); refreshPlayerList() end)
+        bind(S.Players.PlayerAdded, function() task.wait(1); refreshPlayerList() end)
+        bind(S.Players.PlayerRemoving, function() task.wait(1); refreshPlayerList() end)
     end
     
     refreshPlayerList()
     registerRefresh(refreshPlayerList)
 
-    print("[ESP Page] Страница успешно создана в стиле меню")
+    print("[ESP Page] Страница успешно создана и зарегистрирована.")
     return { Name = "ESP", Page = P }
 end
