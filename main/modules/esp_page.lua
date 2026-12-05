@@ -1,312 +1,279 @@
---[[ ESP PAGE v1.3 — Финальная безопасная версия ]]
+
+--[[ ESP PAGE v2.0 — Полностью в дизайне меню (как aim_page) ]]
 return function(S)
     local ESP = S.ESP
-    if not ESP then
-        warn("[ESP Page] Модуль ESP не загружен!")
-        return
-    end
-
+    if not ESP then return end
     local C = ESP.Config
-    local mk, corner, stroke = S.mk, S.corner, S.stroke
-    local ACCENT = (S.Config and S.Config.UI and S.Config.UI.Accent) or S.ACCENT
-    local COLOR_ON, COLOR_OFF = S.COLOR_ON, S.COLOR_OFF
+    local Config = S.Config
+    
+    local mk, corner, addBtnFx = S.mk, S.corner, S.addBtnFx
+    local bind = S.bind
+    local settingBlock = S.settingBlock
+    local toggleButton = S.toggleButton
+    local colorSwatch = S.colorSwatch
+    local selectBtn = S.selectBtn
+    local registerRefresh = S.registerRefresh
+    local mkColor, COLOR_ON, COLOR_OFF = S.mkColor, S.COLOR_ON, S.COLOR_OFF
+    local saveSettingsFull = S.saveSettingsFull
 
-    -- ============ СОЗДАНИЕ КОНТЕЙНЕРА СТРАНИЦЫ ============
-    local Page = mk("ScrollingFrame", S.PageContainer, {
-        Name = "ESPPage",
-        BackgroundTransparency = 1, BorderSizePixel = 0,
-        Size = UDim2.fromScale(1, 1),
-        CanvasSize = UDim2.new(0,0,0,0),
-        AutomaticCanvasSize = Enum.AutomaticSize.Y,
-        ScrollBarThickness = 4,
-        ScrollBarImageColor3 = S.mkColor(100,100,120),
-        ScrollBarImageTransparency = 0.3,
-        Visible = false,
-    })
-    mk("UIPadding", Page, {
-        PaddingTop = UDim.new(0,8), PaddingBottom = UDim.new(0,8),
-        PaddingLeft = UDim.new(0,8), PaddingRight = UDim.new(0,8),
-    })
-    mk("UIListLayout", Page, {
-        Padding = UDim.new(0,10), SortOrder = Enum.SortOrder.LayoutOrder
-    })
-
-    -- ============ ХЕЛПЕРЫ ДЛЯ UI ============
-    local function section(parent, title, order)
-        local wrap = mk("Frame", parent, {
-            BackgroundColor3=S.mkColor(28,28,34), BackgroundTransparency=0.15,
-            BorderSizePixel=0, Size=UDim2.new(1,-8,0,0),
-            AutomaticSize=Enum.AutomaticSize.Y, LayoutOrder=order,
+    -- ============ СОЗДАНИЕ СТРАНИЦЫ ============
+    local P = S.ESPPage
+    if not P then
+        P = mk("ScrollingFrame", S.PageContainer, {
+            Name = "ESPPage",
+            BackgroundTransparency = 1, BorderSizePixel = 0,
+            Size = UDim2.fromScale(1, 1),
+            CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y,
+            ScrollBarThickness = 3, ScrollBarImageColor3 = Config.UI.Accent,
+            Visible = false, ZIndex = 2,
         })
-        corner(wrap, 8); stroke(wrap, S.mkColor(60,60,80), 1)
-        local head = mk("Frame", wrap, {
-            BackgroundTransparency=1, Size=UDim2.new(1,0,0,26), BorderSizePixel=0,
-        })
-        mk("TextLabel", head, {
-            BackgroundTransparency=1, Size=UDim2.fromScale(1,1),
-            Position=UDim2.new(0,10,0,0), Font=Enum.Font.GothamBold,
-            Text=title, TextSize=13, TextXAlignment=Enum.TextXAlignment.Left,
-            TextColor3=S.mkColor(220,220,240),
-        })
-        local body = mk("Frame", wrap, {
-            BackgroundTransparency=1, Size=UDim2.new(1,-16,0,0),
-            Position=UDim2.new(0,8,0,28),
-            AutomaticSize=Enum.AutomaticSize.Y, BorderSizePixel=0,
-        })
-        mk("UIListLayout", body, {Padding=UDim.new(0,6), SortOrder=Enum.SortOrder.LayoutOrder})
-        mk("UIPadding", body, {PaddingBottom=UDim.new(0,8)})
-        return body
+        S.ESPPage = P
+        S.TabPages = S.TabPages or {}
+        S.TabPages["ESP"] = P
     end
 
-    local function row(parent, order, h)
-        return mk("Frame", parent, {BackgroundTransparency=1, Size=UDim2.new(1,0,0,h or 26), LayoutOrder=order})
-    end
+    -- Заголовок
+    mk("TextLabel", P, {
+        BackgroundTransparency=1, Position=UDim2.fromOffset(20,46),
+        Size=UDim2.new(1,-40,0,20), Font=Enum.Font.Code, Text="ESP",
+        TextColor3=mkColor(210,210,215), TextSize=16,
+        TextXAlignment=Enum.TextXAlignment.Left, ZIndex=3,
+    })
+    mk("Frame", P, {
+        BackgroundColor3=mkColor(50,50,55), BackgroundTransparency=0.5,
+        Position=UDim2.fromOffset(20,70), Size=UDim2.new(1,-40,0,2),
+        BorderSizePixel=0, ZIndex=3,
+    })
 
-    local function toggle(parent, text, value, cb, order)
-        local r = row(parent, order, 26)
-        mk("TextLabel", r, {BackgroundTransparency=1, Size=UDim2.new(1,-56,1,0),
-            Font=Enum.Font.Gotham, Text=text, TextSize=12,
-            TextXAlignment=Enum.TextXAlignment.Left, TextColor3=S.mkColor(220,220,240)})
-        local b = mk("TextButton", r, {BackgroundColor3 = value and COLOR_ON or S.mkColor(60,60,70),
-            BorderSizePixel=0, Size=UDim2.fromOffset(50,22), Position=UDim2.new(1,-50,0.5,-11),
-            Font=Enum.Font.GothamBold, Text = value and "ON" or "OFF", TextSize=11,
-            TextColor3=S.mkColor(255,255,255), AutoButtonColor=false})
-        corner(b, 4); S.addBtnFx(b, 0.03)
-        S.bind(b.MouseButton1Click, function()
-            value = not value
-            b.BackgroundColor3 = value and COLOR_ON or S.mkColor(60,60,70)
-            b.Text = value and "ON" or "OFF"
-            cb(value)
-        end)
+    -- Мастер-переключатель ESP
+    local EspToggleBtn = selectBtn(P, "", UDim2.fromOffset(20,82), UDim2.fromOffset(488,30), function() end)
+    local EspInd = mk("Frame", EspToggleBtn, {
+        BackgroundColor3=COLOR_OFF, BorderSizePixel=0,
+        Position=UDim2.new(0.97,-1,0.2,0), Size=UDim2.fromOffset(7,18), ZIndex=4,
+    })
+    corner(EspInd, 5)
+    local function refreshEspToggle()
+        EspToggleBtn.Text = "ESP: "..(C.Enabled and "ON" or "OFF")
+        EspToggleBtn.TextColor3 = C.Enabled and mkColor(220,220,225) or COLOR_OFF
+        EspInd.BackgroundColor3 = C.Enabled and COLOR_ON or COLOR_OFF
     end
+    refreshEspToggle()
+    bind(EspToggleBtn.MouseButton1Click, function()
+        C.Enabled = not C.Enabled
+        refreshEspToggle()
+        if saveSettingsFull then saveSettingsFull() end
+    end)
 
-    local function slider(parent, text, mn, mx, def, cb, order)
-        local r = row(parent, order, 40)
-        mk("TextLabel", r, {BackgroundTransparency=1, Size=UDim2.new(1,-64,0,16),
-            Font=Enum.Font.Gotham, Text=text, TextSize=12,
-            TextXAlignment=Enum.TextXAlignment.Left, TextColor3=S.mkColor(220,220,240)})
-        local vl = mk("TextLabel", r, {BackgroundTransparency=1, Size=UDim2.fromOffset(60,16),
-            Position=UDim2.new(1,-60,0,0), Font=Enum.Font.Gotham, Text=tostring(def),
-            TextSize=12, TextXAlignment=Enum.TextXAlignment.Right, TextColor3=S.mkColor(180,180,200)})
-        local bar = mk("Frame", r, {BackgroundColor3=S.mkColor(50,50,60), BorderSizePixel=0,
-            Size=UDim2.new(1,0,0,6), Position=UDim2.new(0,0,0,22)})
-        corner(bar, 3)
-        local fill = mk("Frame", bar, {BackgroundColor3=ACCENT, BorderSizePixel=0,
-            Size=UDim2.new((def-mn)/(mx-mn),0,1,0)})
-        corner(fill, 3)
-        local hit = mk("TextButton", bar, {BackgroundTransparency=1, Text="",
-            Size=UDim2.new(1,0,1,14), Position=UDim2.new(0,0,0,-4)})
-        local state, drag = def, false
+    -- ============ СЕКЦИЯ СКЕЛЕТА ============
+    mk("TextLabel", P, {
+        BackgroundTransparency=1, Position=UDim2.fromOffset(20,120),
+        Size=UDim2.new(1,-40,0,14), Font=Enum.Font.Gotham, Text="SKELETON",
+        TextColor3=mkColor(160,160,170), TextSize=10,
+        TextXAlignment=Enum.TextXAlignment.Left, ZIndex=3,
+    })
+
+    -- 1. Фигура человека (слева)
+    local fig = mk("Frame", P, {
+        Position=UDim2.fromOffset(20,140), Size=UDim2.fromOffset(160,220),
+        BackgroundColor3=mkColor(30,30,35), BorderSizePixel=0, ZIndex=3
+    })
+    corner(fig, 6)
+
+    local partsData = {
+        Head     = {X=60, Y=10,  W=40, H=40, Round=20, Label="Head"},
+        Torso    = {X=50, Y=54,  W=60, H=76, Round=8,  Label="Torso"},
+        LeftArm  = {X=8,  Y=58,  W=36, H=72, Round=8,  Label="Left Arm"},
+        RightArm = {X=116,Y=58,  W=36, H=72, Round=8,  Label="Right Arm"},
+        LeftLeg  = {X=46, Y=134, W=30, H=76, Round=8,  Label="Left Leg"},
+        RightLeg = {X=84, Y=134, W=30, H=76, Round=8,  Label="Right Leg"},
+    }
+
+    local partButtons = {}
+    for name, data in pairs(partsData) do
+        local b = mk("TextButton", fig, {
+            Position=UDim2.fromOffset(data.X, data.Y), Size=UDim2.fromOffset(data.W, data.H),
+            BackgroundColor3=C.Parts[name].Color, BorderSizePixel=0,
+            Text="", AutoButtonColor=false, ZIndex=4
+        })
+        corner(b, data.Round)
+        local st = S.stroke(b, mkColor(0,0,0), 1.5)
+        partButtons[name] = b
         
-        local function upd(x)
-            local ap, aw = bar.AbsolutePosition.X, bar.AbsoluteSize.X
-            local rel = math.clamp((x-ap)/aw, 0, 1)
-            state = mn + (mx-mn)*rel
-            if mx-mn <= 10 then state = math.round(state*100)/100 else state = math.floor(state) end
-            fill.Size = UDim2.new(rel,0,1,0)
-            vl.Text = tostring(state)
-            cb(state)
+        local function applyVisual()
+            local on = C.Parts[name].Enabled
+            b.BackgroundTransparency = on and 0.15 or 0.85
+            b.BackgroundColor3 = C.Parts[name].Color
+            st.Transparency = on and 0 or 0.6
         end
-        S.bind(hit.InputBegan, function(i)
-            if i.UserInputType==Enum.UserInputType.MouseButton1 or i.UserInputType==Enum.UserInputType.Touch then
-                drag = true; upd(i.Position.X)
+        applyVisual()
+
+        -- ЛКМ = открыть выбор цвета
+        bind(b.MouseButton1Click, function()
+            if S.openColorPicker then
+                S.openColorPicker(C.Parts[name].Color, data.Label.." Color", function(c)
+                    C.Parts[name].Color = c
+                    applyVisual()
+                    if S.ESP then S.ESP.applyStyles() end
+                    if saveSettingsFull then saveSettingsFull() end
+                end)
             end
         end)
-        S.bind(S.UserInputService.InputChanged, function(i)
-            if drag and (i.UserInputType==Enum.UserInputType.MouseMovement or i.UserInputType==Enum.UserInputType.Touch) then upd(i.Position.X) end
+        
+        -- ПКМ = включить/выключить часть
+        bind(b.MouseButton2Click, function()
+            C.Parts[name].Enabled = not C.Parts[name].Enabled
+            applyVisual()
+            if S.ESP then S.ESP.applyStyles() end
+            if saveSettingsFull then saveSettingsFull() end
         end)
-        S.bind(S.UserInputService.InputEnded, function(i)
-            if i.UserInputType==Enum.UserInputType.MouseButton1 or i.UserInputType==Enum.UserInputType.Touch then drag = false end
-        end)
     end
+    
+    mk("TextLabel", fig, {
+        BackgroundTransparency=1, Position=UDim2.new(0,0,1,-20),
+        Size=UDim2.new(1,0,0,20), Font=Enum.Font.Gotham, Text="ЛКМ - Цвет | ПКМ - Вкл/Выкл",
+        TextColor3=mkColor(160,160,170), TextSize=10,
+        TextXAlignment=Enum.TextXAlignment.Center, ZIndex=4,
+    })
 
-    -- Безопасный colorPicker без .Position (использует UIListLayout)
-    local function colorPick(parent, text, def, cb, order)
-        local r = mk("Frame", parent, {
-            BackgroundTransparency=1, Size=UDim2.new(1,0,0,0), 
-            AutomaticSize=Enum.AutomaticSize.Y, LayoutOrder=order
-        })
-        mk("UIListLayout", r, {Padding=UDim.new(0,4), SortOrder=Enum.SortOrder.LayoutOrder})
+    -- 2. Настройки скелета (справа)
+    local RX = 190
+    local RW = 318
+    
+    toggleButton(P, "Skeleton Enabled", C.Skeleton.Enabled,
+        UDim2.fromOffset(RX,140), UDim2.fromOffset(RW,20),
+        function(v) C.Skeleton.Enabled = v; if S.ESP then S.ESP.applyStyles() end; if saveSettingsFull then saveSettingsFull() end end,
+        function() return C.Skeleton.Enabled end)
         
-        local head = mk("Frame", r, {BackgroundTransparency=1, Size=UDim2.new(1,0,0,20), LayoutOrder=1})
-        mk("TextLabel", head, {BackgroundTransparency=1, Size=UDim2.new(1,-32,0,16),
-            Font=Enum.Font.Gotham, Text=text, TextSize=12,
-            TextXAlignment=Enum.TextXAlignment.Left, TextColor3=S.mkColor(220,220,240)})
-        local prev = mk("Frame", head, {BackgroundColor3=def, BorderSizePixel=0,
-            Size=UDim2.fromOffset(24,16), Position=UDim2.new(1,-24,0,0)})
-        corner(prev, 3); stroke(prev, S.mkColor(0,0,0), 1)
+    local thickIn = settingBlock(P, "Thickness", C.Skeleton.Thickness,
+        UDim2.fromOffset(RX,170), UDim2.fromOffset(RW,44), 11,
+        function() return C.Skeleton.Thickness end)
+    bind(thickIn.FocusLost, function()
+        C.Skeleton.Thickness = math.clamp(tonumber(thickIn.Text) or 1.5, 0.5, 5)
+        thickIn.Text = tostring(C.Skeleton.Thickness)
+        if S.ESP then S.ESP.applySkeleton() end
+        if saveSettingsFull then saveSettingsFull() end
+    end)
+
+    local transpIn = settingBlock(P, "Transparency", C.Skeleton.Transparency,
+        UDim2.fromOffset(RX,224), UDim2.fromOffset(RW,44), 11,
+        function() return C.Skeleton.Transparency end)
+    bind(transpIn.FocusLost, function()
+        C.Skeleton.Transparency = math.clamp(tonumber(transpIn.Text) or 0.3, 0, 1)
+        transpIn.Text = tostring(C.Skeleton.Transparency)
+        if S.ESP then S.ESP.applySkeleton() end
+        if saveSettingsFull then saveSettingsFull() end
+    end)
+
+    toggleButton(P, "Head Dot", C.Skeleton.HeadDot,
+        UDim2.fromOffset(RX,278), UDim2.fromOffset(RW/2-5,20),
+        function(v) C.Skeleton.HeadDot = v; if S.ESP then S.ESP.applyStyles() end; if saveSettingsFull then saveSettingsFull() end,
+        function() return C.Skeleton.HeadDot end)
         
-        local rr,gg,bb = math.floor(def.R*255),math.floor(def.G*255),math.floor(def.B*255)
-        local function upd()
-            local c = Color3.fromRGB(rr,gg,bb)
-            prev.BackgroundColor3 = c
-            cb(c)
-        end
-        
-        slider(r, "R", 0,255,rr, function(v) rr=v; upd() end, 2)
-        slider(r, "G", 0,255,gg, function(v) gg=v; upd() end, 3)
-        slider(r, "B", 0,255,bb, function(v) bb=v; upd() end, 4)
-    end
+    toggleButton(P, "Head Outline", C.Skeleton.HeadOutline,
+        UDim2.fromOffset(RX+RW/2+5,278), UDim2.fromOffset(RW/2-5,20),
+        function(v) C.Skeleton.HeadOutline = v; if S.ESP then S.ESP.applyStyles() end; if saveSettingsFull then saveSettingsFull() end,
+        function() return C.Skeleton.HeadOutline end)
 
-    -- ============ ФИГУРА ЧЕЛОВЕКА ============
-    local function buildFigure(parent)
-        local fig = mk("Frame", parent, {
-            BackgroundColor3=S.mkColor(22,22,28), BorderSizePixel=0,
-            Size=UDim2.new(1,0,0,260), LayoutOrder=0,
-        })
-        corner(fig, 8); stroke(fig, S.mkColor(60,60,80), 1)
-
-        local body = mk("Frame", fig, {
-            BackgroundTransparency=1, AnchorPoint=Vector2.new(0.5,0.5),
-            Position=UDim2.fromScale(0.5,0.5), Size=UDim2.fromOffset(160,220),
-        })
-
-        local function partBtn(name, x, y, w, h, round)
-            local b = mk("TextButton", body, {
-                BackgroundColor3=C.Parts[name].Color, BorderSizePixel=0,
-                Position=UDim2.fromOffset(x,y), Size=UDim2.fromOffset(w,h),
-                Text="", AutoButtonColor=false,
-            })
-            corner(b, round or 4); stroke(b, S.mkColor(0,0,0), 1.5)
-            
-            local function apply()
-                local on = C.Parts[name].Enabled
-                b.BackgroundTransparency = on and 0.15 or 0.65
-                b.BackgroundColor3 = C.Parts[name].Color
-            end
-            apply()
-            S.bind(b.MouseButton1Click, function()
-                C.Parts[name].Enabled = not C.Parts[name].Enabled
-                apply()
-                if S.ESP then S.ESP.applyStyles() end
-                if S.saveSettingsFull then pcall(S.saveSettingsFull) end
-            end)
-        end
-
-        partBtn("Head",     60,  0,  40, 40, 20)
-        partBtn("Torso",    50, 44,  60, 76, 8)
-        partBtn("LeftArm",   8, 48,  36, 72, 8)
-        partBtn("RightArm",116, 48,  36, 72, 8)
-        partBtn("LeftLeg",  46,124,  30, 92, 8)
-        partBtn("RightLeg", 84,124,  30, 92, 8)
-
-        mk("TextLabel", fig, {
-            BackgroundTransparency=1, Position=UDim2.new(0,10,1,-32),
-            Size=UDim2.new(1,-20,0,24), Font=Enum.Font.Gotham,
-            Text="ЛКМ — вкл/выкл часть тела", TextSize=11,
-            TextColor3=S.mkColor(160,160,180), TextXAlignment=Enum.TextXAlignment.Left,
-        })
-    end
-
-    -- ============ EXCLUDE LIST ============
-    local function buildExclude(parent)
-        local wrap = section(parent, "Не подсвечивать (Exclude)", 10)
-        local r = row(wrap, 1, 30)
-        local box = mk("TextBox", r, {
-            BackgroundColor3=S.mkColor(45,45,58), BorderSizePixel=0,
-            Size=UDim2.new(1,-90,1,0), Font=Enum.Font.Gotham,
-            Text="", PlaceholderText="Имя игрока или UserId",
-            PlaceholderColor3=S.mkColor(130,130,150), TextSize=12,
-            TextColor3=S.mkColor(255,255,255), ClearTextOnFocus=false,
-        })
-        corner(box, 4); stroke(box, S.mkColor(60,60,80), 1)
-        local add = mk("TextButton", r, {
-            BackgroundColor3=ACCENT, BorderSizePixel=0,
-            Size=UDim2.new(0,80,1,0), Position=UDim2.new(1,-80,0,0),
-            Font=Enum.Font.GothamBold, Text="Добавить", TextSize=12,
-            TextColor3=S.mkColor(0,0,0), AutoButtonColor=false,
-        })
-        corner(add, 4); S.addBtnFx(add, 0.03)
-        
-        local list = mk("Frame", wrap, {
-            BackgroundTransparency=1, Size=UDim2.new(1,0,0,0),
-            AutomaticSize=Enum.AutomaticSize.Y, LayoutOrder=2,
-        })
-        mk("UIListLayout", list, {Padding=UDim.new(0,4), SortOrder=Enum.SortOrder.LayoutOrder})
-
-        local function refresh()
-            for _, c in ipairs(list:GetChildren()) do
-                if c:IsA("Frame") then c:Destroy() end
-            end
-            local order = 0
-            for name, v in pairs(C.Excluded) do
-                if v then
-                    order = order + 1
-                    local rr = mk("Frame", list, {
-                        BackgroundColor3=S.mkColor(38,38,48), BorderSizePixel=0,
-                        Size=UDim2.new(1,0,0,26), LayoutOrder=order,
-                    })
-                    corner(rr, 4)
-                    mk("TextLabel", rr, {
-                        BackgroundTransparency=1, Size=UDim2.new(1,-34,1,0),
-                        Position=UDim2.new(0,8,0,0), Font=Enum.Font.Gotham,
-                        Text=tostring(name), TextSize=12, TextXAlignment=Enum.TextXAlignment.Left,
-                        TextColor3=S.mkColor(220,220,240),
-                    })
-                    local del = mk("TextButton", rr, {
-                        BackgroundColor3=S.mkColor(200,60,60), BorderSizePixel=0,
-                        Size=UDim2.fromOffset(22,22), Position=UDim2.new(1,-28,0.5,-11),
-                        Font=Enum.Font.GothamBold, Text="×", TextSize=14,
-                        TextColor3=S.mkColor(255,255,255), AutoButtonColor=false,
-                    })
-                    corner(del, 4); S.addBtnFx(del, 0.04)
-                    S.bind(del.MouseButton1Click, function()
-                        ESP.setExcluded(name, false)
-                        if S.saveSettingsFull then pcall(S.saveSettingsFull) end
-                        refresh()
-                    end)
+    colorSwatch(P, "GLOBAL SKELETON COLOR", UDim2.fromOffset(RX,310), UDim2.fromOffset(RW,42),
+        function() return C.Parts.Head.Color end,
+        function(c)
+            for name, _ in pairs(partsData) do
+                C.Parts[name].Color = c
+                if partButtons[name] then
+                    partButtons[name].BackgroundColor3 = c
                 end
             end
-        end
-
-        S.bind(add.MouseButton1Click, function()
-            local txt = (box.Text or ""):gsub("%s+","")
-            if txt == "" then return end
-            ESP.setExcluded(txt, true)
             if S.ESP then S.ESP.applyStyles() end
-            box.Text = ""
-            if S.saveSettingsFull then pcall(S.saveSettingsFull) end
-            refresh()
-        end)
+            if saveSettingsFull then saveSettingsFull() end
+        end, "Global Skeleton Color")
 
-        refresh()
-        S.registerRefresh(refresh)
-    end
+    -- ============ СЕКЦИЯ БОКСОВ И ТЕКСТА ============
+    mk("TextLabel", P, {
+        BackgroundTransparency=1, Position=UDim2.fromOffset(20,380),
+        Size=UDim2.new(1,-40,0,14), Font=Enum.Font.Gotham, Text="BOXES & TEXT",
+        TextColor3=mkColor(160,160,170), TextSize=10,
+        TextXAlignment=Enum.TextXAlignment.Left, ZIndex=3,
+    })
 
-    -- ============ СБОРКА СТРАНИЦЫ ============
-    buildFigure(Page)
+    -- Левая колонка (Боксы)
+    toggleButton(P, "Show Box", C.Box.Enabled,
+        UDim2.fromOffset(20,400), UDim2.fromOffset(236,20),
+        function(v) C.Box.Enabled = v; if saveSettingsFull then saveSettingsFull() end,
+        function() return C.Box.Enabled end)
+        
+    colorSwatch(P, "BOX COLOR", UDim2.fromOffset(20,430), UDim2.fromOffset(236,42),
+        function() return C.Box.Color end,
+        function(c) C.Box.Color = c; if S.ESP then S.ESP.applyBox() end; if saveSettingsFull then saveSettingsFull() end,
+        "Box Color")
+
+    -- Правая колонка (Текст)
+    toggleButton(P, "Show Health", C.Text.ShowHealth,
+        UDim2.fromOffset(272,400), UDim2.fromOffset(236,20),
+        function(v) C.Text.ShowHealth = v; if saveSettingsFull then saveSettingsFull() end,
+        function() return C.Text.ShowHealth end)
+        
+    colorSwatch(P, "TEXT COLOR", UDim2.fromOffset(272,430), UDim2.fromOffset(236,42),
+        function() return C.Text.Color end,
+        function(c) C.Text.Color = c; if S.ESP then S.ESP.applyText() end; if saveSettingsFull then saveSettingsFull() end,
+        "Text Color")
+
+    -- ============ СПИСОК ИСКЛЮЧЕНИЙ ============
+    mk("TextLabel", P, {
+        BackgroundTransparency=1, Position=UDim2.fromOffset(20,490),
+        Size=UDim2.new(1,-40,0,14), Font=Enum.Font.Gotham,
+        Text="PLAYER EXCLUDE LIST (click to toggle)",
+        TextColor3=mkColor(160,160,170), TextSize=10,
+        TextXAlignment=Enum.TextXAlignment.Left, ZIndex=3,
+    })
+
+    local PlayerList = mk("ScrollingFrame", P, {
+        BackgroundTransparency=1,
+        Position=UDim2.fromOffset(20,510), Size=UDim2.new(1,-40,0,220),
+        ScrollBarThickness=3, ScrollBarImageColor3=Config.UI.Accent,
+        CanvasSize=UDim2.new(), AutomaticCanvasSize=Enum.AutomaticSize.Y,
+        BorderSizePixel=0, ZIndex=3,
+    })
+    mk("UIListLayout", PlayerList, {Padding=UDim.new(0,5)})
     
-    local ge = section(Page, "Основное", 1)
-    toggle(ge, "ESP включен", C.Enabled, function(v) C.Enabled = v; if S.saveSettingsFull then pcall(S.saveSettingsFull) end end, 1)
-    slider(ge, "Макс. дистанция", 100, 5000, C.MaxDistance, function(v) C.MaxDistance = v end, 2)
-    
-    local sk = section(Page, "Скелет", 2)
-    toggle(sk, "Показывать скелет", C.Skeleton.Enabled, function(v) C.Skeleton.Enabled = v; if S.ESP then S.ESP.applyStyles() end end, 1)
-    slider(sk, "Толщина", 0.5, 5, C.Skeleton.Thickness, function(v) C.Skeleton.Thickness = v; if S.ESP then S.ESP.applySkeleton() end end, 2)
-    slider(sk, "Прозрачность", 0, 1, C.Skeleton.Transparency, function(v) C.Skeleton.Transparency = v; if S.ESP then S.ESP.applySkeleton() end end, 3)
-    colorPick(sk, "Цвет скелета", C.Parts.Head.Color, function(c)
-        for _, name in ipairs({"Head","Torso","LeftArm","RightArm","LeftLeg","RightLeg"}) do
-            C.Parts[name].Color = c
+    local function refreshPlayerList()
+        for _, c in ipairs(PlayerList:GetChildren()) do
+            if c:IsA("TextButton") then c:Destroy() end
         end
-        if S.ESP then S.ESP.applySkeleton() end
-    end, 4)
-
-    local bx = section(Page, "Боксы", 3)
-    toggle(bx, "Показывать бокс", C.Box.Enabled, function(v) C.Box.Enabled = v end, 1)
-    colorPick(bx, "Цвет бокса", C.Box.Color, function(c) C.Box.Color = c; if S.ESP then S.ESP.applyBox() end end, 2)
-
-    local tx = section(Page, "Текст (HP / дистанция)", 4)
-    toggle(tx, "Показывать текст", C.Text.Enabled, function(v) C.Text.Enabled = v end, 1)
-    toggle(tx, "HP", C.Text.ShowHealth, function(v) C.Text.ShowHealth = v end, 2)
-    toggle(tx, "Дистанция", C.Text.ShowDistance, function(v) C.Text.ShowDistance = v end, 3)
-    colorPick(tx, "Цвет текста", C.Text.Color, function(c) C.Text.Color = c; if S.ESP then S.ESP.applyText() end end, 4)
-
-    buildExclude(Page)
-
-    -- ============ РЕГИСТРАЦИЯ В TABS ============
-    S.TabPages = S.TabPages or {}
-    S.TabPages["ESP"] = Page
+        
+        local players = S.Players:GetPlayers()
+        table.sort(players, function(a,b) return a.Name:lower() < b.Name:lower() end)
+        
+        for _, plr in ipairs(players) do
+            if plr ~= S.LocalPlayer then
+                local isExcluded = ESP.isExcluded(plr)
+                
+                -- Используем стандартный selectBtn
+                local btn = selectBtn(PlayerList, plr.Name, UDim2.fromOffset(0,0), UDim2.new(1,0,0,28), function() 
+                    ESP.setExcluded(plr.UserId, not isExcluded)
+                    if saveSettingsFull then saveSettingsFull() end
+                    refreshPlayerList()
+                end)
+                
+                btn.TextColor3 = isExcluded and COLOR_OFF or mkColor(220,220,225)
+                
+                local ind = mk("Frame", btn, {
+                    BackgroundColor3=isExcluded and COLOR_OFF or COLOR_ON, 
+                    BorderSizePixel=0, Position=UDim2.new(0.97,-1,0.2,0), 
+                    Size=UDim2.fromOffset(7,18), ZIndex=4
+                })
+                corner(ind, 5)
+            end
+        end
+    end
     
-    print("[ESP Page] Страница ESP успешно загружена и добавлена в TabPages")
-    return { Name = "ESP", Page = Page }
+    if S.Players then
+        S.bind(S.Players.PlayerAdded, function() task.wait(1); refreshPlayerList() end)
+        S.bind(S.Players.PlayerRemoving, function() task.wait(1); refreshPlayerList() end)
+    end
+    
+    refreshPlayerList()
+    registerRefresh(refreshPlayerList)
+
+    print("[ESP Page] Страница успешно создана в стиле меню")
+    return { Name = "ESP", Page = P }
 end
