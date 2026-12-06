@@ -21,7 +21,7 @@ return function(S)
     if LocalPlayer.Character then setFlightCharacter(LocalPlayer.Character) end
 
     local function flightHeartbeat(delta)
-        if not FlightState.Active then return end
+        if not FlightState.Active then return end -- Анти-чит: если выключено, код дальше не идет
         local cam = workspace.CurrentCamera
         if not cam then return end
         local BaseVelocity = Vector3.new(0,0,0)
@@ -64,6 +64,7 @@ return function(S)
         local newState = forceState
         if newState == nil then newState = not FlightState.Active end
         if newState == FlightState.Active then return end
+        
         if newState then
             FlightState.Active = true
             FlightState.CurrentVelocity = FlightState.UserRootPart
