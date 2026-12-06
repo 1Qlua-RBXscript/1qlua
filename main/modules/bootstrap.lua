@@ -1,8 +1,5 @@
 return function(S)
-    if not S.Config then
-        warn("[Bootstrap] Config missing — boot abort")
-        return {}
-    end
+    if not S.Config then return {} end
 
     local UserInputService = S.UserInputService
     local RunService = S.RunService
@@ -38,7 +35,7 @@ return function(S)
 
     local function updateTitle()
         if not S.Config then return end
-        Title.Text = "1Qlua Multi v5 | "..S.Config.UI.ToggleKey.Name..": menu"
+        Title.Text = "1Qlua Multi v6.8 | "..S.Config.UI.ToggleKey.Name..": menu"
     end
     S.updateTitle = updateTitle
     updateTitle()
@@ -66,9 +63,6 @@ return function(S)
     end
 
     -- ==== PATCH: APPLY LOCAL SETTINGS (Speed / Jump / FOV / Zoom) ====
-    -- Каждый кадр держим значения, пока toggle включён. Оригиналы сохраняются
-    -- при первом включении и восстанавливаются при выключении. Сбрасываются
-    -- при смене персонажа (респавн) и смене камеры.
     local LS = { hum=nil, cam=nil, origWS=nil, origJP=nil, origFOV=nil, origZoom=nil }
     bind(RunService.Heartbeat, function()
         local cfg = S.Config and S.Config.Local
@@ -124,7 +118,6 @@ return function(S)
         pcall(function() S.ContentProvider:PreloadAsync({ S.Config.UI.HeaderImage }) end)
     end)
 
-    -- STARTUP PROMPT
     local function showStartupPrompt()
         if not CachedSettings or not S.Config then return end
         local promptGui = mk("Frame", Gui, {
@@ -186,7 +179,6 @@ return function(S)
     end
     S.showStartupPrompt = showStartupPrompt
 
-    -- BIND HANDLER
     local function handleBindAction(name)
         if not S.Config then return end
         local Config = S.Config
@@ -288,7 +280,6 @@ return function(S)
         end
     end)
 
-    -- DRAG
     do
         local dragging, dragInput, dragStart, startPos
         Title.Active = true
@@ -320,7 +311,6 @@ return function(S)
         end)
     end
 
-    -- ROTATE GRADIENT
     do
         local rot = 0
         bind(RunService.Heartbeat, function(dt)
