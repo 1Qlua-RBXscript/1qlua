@@ -10,7 +10,7 @@ return function(S)
     Config.UI.TabPosition = Config.UI.TabPosition or "Top"
     Config.UI.BackgroundTransparency = Config.UI.BackgroundTransparency or 0.2
     Config.UI.BackgroundColor = Config.UI.BackgroundColor or S.mkColor(20,20,22)
-    Config.UI.BlurEnabled = (Config.UI.BlurEnabled ~= false)
+    Config.UI.BlurEnabled = (Config.UI.BlurEnabled == true) -- По умолчанию false
     Config.UI.MainOutline = (Config.UI.MainOutline ~= false)
     Config.UI.TabsOutline = (Config.UI.TabsOutline ~= false)
 
@@ -273,6 +273,7 @@ return function(S)
         if S.applyAppearance then S.applyAppearance() end
         saveSettingsFull()
     end)
+    
     S.toggleButton(P, "Blur", Config.UI.BlurEnabled,
         UDim2.fromOffset(268,452), UDim2.fromOffset(240,44),
         function(v)
@@ -281,6 +282,15 @@ return function(S)
             saveSettingsFull()
         end,
         function() return Config.UI.BlurEnabled end)
+        
+    mk("TextLabel", P, {
+        BackgroundTransparency=1, Position=UDim2.fromOffset(268, 498),
+        Size=UDim2.new(0,240,0,20), Font=Enum.Font.Gotham,
+        Text="⚠ Warning: Blur may trigger anti-cheat (e.g. BloxStrike).",
+        TextColor3=mkColor(255,100,100), TextSize=10,
+        TextXAlignment=Enum.TextXAlignment.Left, ZIndex=3, TextWrapped=true,
+    })
+
     colorSwatch(P, "Background", UDim2.fromOffset(20,502), UDim2.fromOffset(488,46),
         function() return Config.UI.BackgroundColor end,
         function(c)
@@ -306,9 +316,6 @@ return function(S)
         end,
         function() return Config.UI.TabsOutline end)
 
-    -- ==========================================
-    -- НОВАЯ СЕКЦИЯ: ЗАГРУЗКА МОДУЛЕЙ (ОФФЛАЙН)
-    -- ==========================================
     mk("TextLabel", P, {
         BackgroundTransparency=1, Position=UDim2.fromOffset(20, 614),
         Size=UDim2.new(1,-40,0,14), Font=Enum.Font.Gotham, Text="MODULE LOADER",
