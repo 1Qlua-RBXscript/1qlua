@@ -248,7 +248,6 @@ return function(S)
         end)
     end
 
-    -- ==== PATCH: expose picker to widgets & bootstrap ====
     local function refreshAccent(seq) CPGrad.Color = seq end
     S.openColorPicker          = open
     S.refreshColorPickerAccent = refreshAccent
