@@ -9,7 +9,7 @@ return function(S)
     local function settingBlock(parent, text, val, pos, size, textSize, getVal)
         textSize = textSize or 12
         size = size or UDim2.fromOffset(220,44)
-        local box = mk("Frame", parent, {
+        local box = mk("Frame", parent, { 
             BackgroundColor3=Config.UI.Button, Position=pos, Size=size,
             BorderSizePixel=0, ZIndex=3,
         })
@@ -165,7 +165,7 @@ return function(S)
             if S.SetAwaitingBind then S.SetAwaitingBind("BIND:"..keyName) end
             btn.Text = "..."
         end)
-        bind(btn.MouseButton2Click, function()
+        bind(btn.MouseButton2Down, function()
             setKey(nil)
             if S.saveSettingsFull then S.saveSettingsFull() end
             if S.refreshAllUI then S.refreshAllUI() end
@@ -175,7 +175,7 @@ return function(S)
     end
 
     S.settingBlock = settingBlock
-    S.toggleButton = toggleButton
+    S.toggleButton = toggleButton 
     S.colorSwatch = colorSwatch
     S.selectBtn = selectBtn
     S.keyBindBox = keyBindBox
