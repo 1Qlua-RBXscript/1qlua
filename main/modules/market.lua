@@ -531,11 +531,11 @@ return function(S)
                 BorderSizePixel=0, AutoButtonColor=false, ZIndex=4,
             })
             corner(bindB, 4); addBtnFx(bindB)
-            bind(bindB.MouseButton1Click, function()
-                S.SetAwaitingBind("SCRIPT:"..i)
+              bind(bindB.MouseButton1Click, function()
+                S.SetAwaitingBind("SCRIPT_ID:"..script.id)
                 bindB.Text = "..."
             end)
-            bind(bindB.MouseButton2Click, function()
+            bind(bindB.MouseButton2Down, function()
                 script.bind = nil
                 S.saveScripts()
                 rebuildCustomList()
@@ -623,14 +623,14 @@ return function(S)
                 CustomStatusLabel.TextColor3 = mkColor(255,120,120)
                 return
             end
-            table.insert(Config.Scripts, {name=n, code=c, bind=nil})
+            table.insert(Config.Scripts, {id=math.random(100000,999999), name=n, code=c, bind=nil})
             S.saveScripts()
             rebuildCustomList()
             CustomStatusLabel.Text = "Added: "..n
             CustomStatusLabel.TextColor3 = mkColor(120,220,120)
             overlay:Destroy()
-        end)
-    end)
+        end) 
+    end) 
 
     rebuildCustomList()
 
