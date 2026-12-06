@@ -14,6 +14,7 @@ return function(S)
     local rebuildParticles
     local GY = { y = 12 }
     local function step(h) GY.y = GY.y + h end
+    
     local function sectionHdr(text)
         mk("TextLabel", GPage, {
             BackgroundTransparency=1, Position=UDim2.fromOffset(20, GY.y),
@@ -23,13 +24,25 @@ return function(S)
         })
         GY.y = GY.y + 24
     end
-    local function getEff(cls, name)
+
+    -- БЕЗОПАСНЫЕ ФУНКЦИИ (не создают объекты при запуске)
+    local function safeGet(cls, name)
         local e = Lighting:FindFirstChild(name)
-        if not e or not e:IsA(cls) then
-            if e then e:Destroy() end
-            e = Instance.new(cls); e.Name = name; e.Enabled = false; e.Parent = Lighting
+        if e and e:IsA(cls) then return e end
+        return nil
+    end
+    local function safeCreate(cls, name)
+        local e = safeGet(cls, name)
+        if not e then
+            e = Instance.new(cls)
+            e.Name = name
+            e.Parent = Lighting
         end
         return e
+    end
+    local function destroyEff(name)
+        local e = Lighting:FindFirstChild(name)
+        if e then e:Destroy() end
     end
 
     -- ===== ЗАГОЛОВОК =====
@@ -132,173 +145,272 @@ return function(S)
 
     -- ===== EFFECTS =====
     sectionHdr("EFFECTS")
-    local blurEff = getEff("BlurEffect", "SolaraBlur")
-    blurEff.Size = G.BlurSize
+    
+    -- BLUR
     toggleButton(GPage, "Blur", G.BlurEnabled,
         UDim2.fromOffset(20,GY.y), UDim2.fromOffset(488,28),
-        function(v) G.BlurEnabled = v; blurEff.Enabled = v; saveSettingsFull() end,
+        function(v) 
+            G.BlurEnabled = v
+            if v then
+                local eff = safeCreate("BlurEffect", "SolaraBlur")
+                eff.Size = G.BlurSize
+                eff.Enabled = true
+            else
+                destroyEff("SolaraBlur")
+            end
+            saveSettingsFull() 
+        end,
         function() return G.BlurEnabled end)
     step(34)
     local blurSizeIn = settingBlock(GPage, "Blur Size", G.BlurSize,
         UDim2.fromOffset(20,GY.y), UDim2.fromOffset(488,38), 11, function() return G.BlurSize end)
     bind(blurSizeIn.FocusLost, function()
         local v = tonumber(blurSizeIn.Text)
-        if v then G.BlurSize = math.clamp(v,0,200); blurEff.Size = G.BlurSize; saveSettingsFull() end
+        if v then 
+            G.BlurSize = math.clamp(v,0,200)
+            local eff = safeGet("BlurEffect", "SolaraBlur")
+            if eff then eff.Size = G.BlurSize end
+            saveSettingsFull() 
+        end
     end)
     step(44)
 
-    local bloomEff = getEff("BloomEffect", "SolaraBloom")
-    bloomEff.Intensity = G.BloomIntensity; bloomEff.Size = G.BloomSize; bloomEff.Threshold = G.BloomThreshold
+    -- BLOOM
     toggleButton(GPage, "Bloom", G.BloomEnabled,
         UDim2.fromOffset(20,GY.y), UDim2.fromOffset(488,28),
-        function(v) G.BloomEnabled = v; bloomEff.Enabled = v; saveSettingsFull() end,
+        function(v) 
+            G.BloomEnabled = v
+            if v then
+                local eff = safeCreate("BloomEffect", "SolaraBloom")
+                eff.Intensity = G.BloomIntensity
+                eff.Size = G.BloomSize
+                eff.Threshold = G.BloomThreshold
+                eff.Enabled = true
+            else
+                destroyEff("SolaraBloom")
+            end
+            saveSettingsFull() 
+        end,
         function() return G.BloomEnabled end)
     step(34)
     local biIn = settingBlock(GPage, "Bloom Intensity", G.BloomIntensity,
         UDim2.fromOffset(20,GY.y), UDim2.fromOffset(158,38), 10, function() return G.BloomIntensity end)
     bind(biIn.FocusLost, function()
         local v = tonumber(biIn.Text)
-        if v then G.BloomIntensity = math.clamp(v,0,50); bloomEff.Intensity = v; saveSettingsFull() end
+        if v then 
+            G.BloomIntensity = math.clamp(v,0,50)
+            local eff = safeGet("BloomEffect", "SolaraBloom")
+            if eff then eff.Intensity = v end
+            saveSettingsFull() 
+        end
     end)
     local bsIn = settingBlock(GPage, "Bloom Size", G.BloomSize,
         UDim2.fromOffset(185,GY.y), UDim2.fromOffset(158,38), 10, function() return G.BloomSize end)
     bind(bsIn.FocusLost, function()
         local v = tonumber(bsIn.Text)
-        if v then G.BloomSize = math.clamp(v,0,200); bloomEff.Size = v; saveSettingsFull() end
+        if v then 
+            G.BloomSize = math.clamp(v,0,200)
+            local eff = safeGet("BloomEffect", "SolaraBloom")
+            if eff then eff.Size = v end
+            saveSettingsFull() 
+        end
     end)
     local btIn = settingBlock(GPage, "Bloom Threshold", G.BloomThreshold,
         UDim2.fromOffset(350,GY.y), UDim2.fromOffset(158,38), 10, function() return G.BloomThreshold end)
     bind(btIn.FocusLost, function()
         local v = tonumber(btIn.Text)
-        if v then G.BloomThreshold = math.clamp(v,0,20); bloomEff.Threshold = v; saveSettingsFull() end
+        if v then 
+            G.BloomThreshold = math.clamp(v,0,20)
+            local eff = safeGet("BloomEffect", "SolaraBloom")
+            if eff then eff.Threshold = v end
+            saveSettingsFull() 
+        end
     end)
     step(44)
 
-    local ccEff = getEff("ColorCorrectionEffect", "SolaraCC")
-    ccEff.Brightness = G.CCBrightness; ccEff.Contrast = G.CCContrast; ccEff.Saturation = G.CCSaturation
-    if G.CCTint then ccEff.TintColor = G.CCTint end
+    -- COLOR CORRECTION
     toggleButton(GPage, "ColorCorrection", G.CCEnabled,
         UDim2.fromOffset(20,GY.y), UDim2.fromOffset(488,28),
-        function(v) G.CCEnabled = v; ccEff.Enabled = v; saveSettingsFull() end,
+        function(v) 
+            G.CCEnabled = v
+            if v then
+                local eff = safeCreate("ColorCorrectionEffect", "SolaraCC")
+                eff.Brightness = G.CCBrightness
+                eff.Contrast = G.CCContrast
+                eff.Saturation = G.CCSaturation
+                if G.CCTint then eff.TintColor = G.CCTint end
+                eff.Enabled = true
+            else
+                destroyEff("SolaraCC")
+            end
+            saveSettingsFull() 
+        end,
         function() return G.CCEnabled end)
     step(34)
     local ccbIn = settingBlock(GPage, "CC Brightness", G.CCBrightness,
         UDim2.fromOffset(20,GY.y), UDim2.fromOffset(158,38), 10, function() return G.CCBrightness end)
     bind(ccbIn.FocusLost, function()
         local v = tonumber(ccbIn.Text)
-        if v then G.CCBrightness = math.clamp(v,-10,10); ccEff.Brightness = v; saveSettingsFull() end
+        if v then 
+            G.CCBrightness = math.clamp(v,-10,10)
+            local eff = safeGet("ColorCorrectionEffect", "SolaraCC")
+            if eff then eff.Brightness = v end
+            saveSettingsFull() 
+        end
     end)
     local cccIn = settingBlock(GPage, "CC Contrast", G.CCContrast,
         UDim2.fromOffset(185,GY.y), UDim2.fromOffset(158,38), 10, function() return G.CCContrast end)
     bind(cccIn.FocusLost, function()
         local v = tonumber(cccIn.Text)
-        if v then G.CCContrast = math.clamp(v,-10,10); ccEff.Contrast = v; saveSettingsFull() end
+        if v then 
+            G.CCContrast = math.clamp(v,-10,10)
+            local eff = safeGet("ColorCorrectionEffect", "SolaraCC")
+            if eff then eff.Contrast = v end
+            saveSettingsFull() 
+        end
     end)
     local ccsIn = settingBlock(GPage, "CC Saturation", G.CCSaturation,
         UDim2.fromOffset(350,GY.y), UDim2.fromOffset(158,38), 10, function() return G.CCSaturation end)
     bind(ccsIn.FocusLost, function()
         local v = tonumber(ccsIn.Text)
-        if v then G.CCSaturation = math.clamp(v,-10,10); ccEff.Saturation = v; saveSettingsFull() end
+        if v then 
+            G.CCSaturation = math.clamp(v,-10,10)
+            local eff = safeGet("ColorCorrectionEffect", "SolaraCC")
+            if eff then eff.Saturation = v end
+            saveSettingsFull() 
+        end
     end)
     step(44)
     colorSwatch(GPage, "CC Tint", UDim2.fromOffset(20,GY.y), UDim2.fromOffset(488,42),
-        function() return G.CCTint or ccEff.TintColor end,
-        function(c) G.CCTint = c; ccEff.TintColor = c; saveSettingsFull() end, "ColorCorrection Tint")
+        function() return G.CCTint or Color3.new(1,1,1) end,
+        function(c) 
+            G.CCTint = c
+            local eff = safeGet("ColorCorrectionEffect", "SolaraCC")
+            if eff then eff.TintColor = c end
+            saveSettingsFull() 
+        end, "ColorCorrection Tint")
     step(48)
 
-    -- ===== EFFECTS 2 =====
-    local cgEff = getEff("ColorGradingEffect", "SolaraCG")
-    toggleButton(GPage, "ColorGrading (Tonemapper)", G.ColorGradingEnabled,
-        UDim2.fromOffset(20,GY.y), UDim2.fromOffset(488,28),
-        function(v) G.ColorGradingEnabled = v; cgEff.Enabled = v; saveSettingsFull() end,
-        function() return G.ColorGradingEnabled end)
-    step(34)
-    local tonemappers = {"Default","Retro","ACES"}
-    local tmIdx = 1
-    for i,v in ipairs(tonemappers) do if v == G.Tonemapper then tmIdx = i end end
-    local tmBtn = selectBtn(GPage, "Tonemapper: "..tonemappers[tmIdx],
-        UDim2.fromOffset(20,GY.y), UDim2.fromOffset(488,28), function() end)
-    bind(tmBtn.MouseButton1Click, function()
-        tmIdx = tmIdx % #tonemappers + 1
-        G.Tonemapper = tonemappers[tmIdx]
-        tmBtn.Text = "Tonemapper: "..tonemappers[tmIdx]
-        pcall(function() cgEff.TonemapperPreset = Enum.TonemapperPreset[G.Tonemapper] end)
-        saveSettingsFull()
-    end)
-    step(34)
-
-    local srEff = getEff("SunRaysEffect", "SolaraSunRays")
-    srEff.Intensity = G.SRIntensity; srEff.Spread = G.SRSpread
+    -- SUN RAYS
     toggleButton(GPage, "SunRays", G.SunRaysEnabled,
         UDim2.fromOffset(20,GY.y), UDim2.fromOffset(488,28),
-        function(v) G.SunRaysEnabled = v; srEff.Enabled = v; saveSettingsFull() end,
+        function(v) 
+            G.SunRaysEnabled = v
+            if v then
+                local eff = safeCreate("SunRaysEffect", "SolaraSunRays")
+                eff.Intensity = G.SRIntensity
+                eff.Spread = G.SRSpread
+                eff.Enabled = true
+            else
+                destroyEff("SolaraSunRays")
+            end
+            saveSettingsFull() 
+        end,
         function() return G.SunRaysEnabled end)
     step(34)
     local srIIn = settingBlock(GPage, "SR Intensity", G.SRIntensity,
         UDim2.fromOffset(20,GY.y), UDim2.fromOffset(240,38), 10, function() return G.SRIntensity end)
     bind(srIIn.FocusLost, function()
         local v = tonumber(srIIn.Text)
-        if v then G.SRIntensity = math.clamp(v,0,10); srEff.Intensity = v; saveSettingsFull() end
+        if v then 
+            G.SRIntensity = math.clamp(v,0,10)
+            local eff = safeGet("SunRaysEffect", "SolaraSunRays")
+            if eff then eff.Intensity = v end
+            saveSettingsFull() 
+        end
     end)
     local srSIn = settingBlock(GPage, "SR Spread", G.SRSpread,
         UDim2.fromOffset(268,GY.y), UDim2.fromOffset(240,38), 10, function() return G.SRSpread end)
     bind(srSIn.FocusLost, function()
         local v = tonumber(srSIn.Text)
-        if v then G.SRSpread = math.clamp(v,0,10); srEff.Spread = v; saveSettingsFull() end
+        if v then 
+            G.SRSpread = math.clamp(v,0,10)
+            local eff = safeGet("SunRaysEffect", "SolaraSunRays")
+            if eff then eff.Spread = v end
+            saveSettingsFull() 
+        end
     end)
     step(44)
 
-    local dofEff = getEff("DepthOfFieldEffect", "SolaraDOF")
-    dofEff.FarIntensity = G.DOFFar; dofEff.FocusDistance = G.DOFFocus
-    dofEff.InFocusRadius = G.DOFRadius; dofEff.NearIntensity = G.DOFNear
+    -- DOF
     toggleButton(GPage, "Depth of Field", G.DOFEnabled,
         UDim2.fromOffset(20,GY.y), UDim2.fromOffset(488,28),
-        function(v) G.DOFEnabled = v; dofEff.Enabled = v; saveSettingsFull() end,
+        function(v) 
+            G.DOFEnabled = v
+            if v then
+                local eff = safeCreate("DepthOfFieldEffect", "SolaraDOF")
+                eff.FarIntensity = G.DOFFar
+                eff.FocusDistance = G.DOFFocus
+                eff.InFocusRadius = G.DOFRadius
+                eff.NearIntensity = G.DOFNear
+                eff.Enabled = true
+            else
+                destroyEff("SolaraDOF")
+            end
+            saveSettingsFull() 
+        end,
         function() return G.DOFEnabled end)
     step(34)
     local dofF = settingBlock(GPage, "Far Intensity", G.DOFFar,
         UDim2.fromOffset(20,GY.y), UDim2.fromOffset(240,38), 10, function() return G.DOFFar end)
     bind(dofF.FocusLost, function()
         local v = tonumber(dofF.Text)
-        if v then G.DOFFar = math.clamp(v,0,10); dofEff.FarIntensity = v; saveSettingsFull() end
+        if v then 
+            G.DOFFar = math.clamp(v,0,10)
+            local eff = safeGet("DepthOfFieldEffect", "SolaraDOF")
+            if eff then eff.FarIntensity = v end
+            saveSettingsFull() 
+        end
     end)
     local dofD = settingBlock(GPage, "Focus Distance", G.DOFFocus,
         UDim2.fromOffset(268,GY.y), UDim2.fromOffset(240,38), 10, function() return G.DOFFocus end)
     bind(dofD.FocusLost, function()
         local v = tonumber(dofD.Text)
-        if v then G.DOFFocus = math.clamp(v,0,1000); dofEff.FocusDistance = v; saveSettingsFull() end
+        if v then 
+            G.DOFFocus = math.clamp(v,0,1000)
+            local eff = safeGet("DepthOfFieldEffect", "SolaraDOF")
+            if eff then eff.FocusDistance = v end
+            saveSettingsFull() 
+        end
     end)
     step(44)
     local dofR = settingBlock(GPage, "In Focus Radius", G.DOFRadius,
         UDim2.fromOffset(20,GY.y), UDim2.fromOffset(240,38), 10, function() return G.DOFRadius end)
     bind(dofR.FocusLost, function()
         local v = tonumber(dofR.Text)
-        if v then G.DOFRadius = math.clamp(v,0,1000); dofEff.InFocusRadius = v; saveSettingsFull() end
+        if v then 
+            G.DOFRadius = math.clamp(v,0,1000)
+            local eff = safeGet("DepthOfFieldEffect", "SolaraDOF")
+            if eff then eff.InFocusRadius = v end
+            saveSettingsFull() 
+        end
     end)
     local dofN = settingBlock(GPage, "Near Intensity", G.DOFNear,
         UDim2.fromOffset(268,GY.y), UDim2.fromOffset(240,38), 10, function() return G.DOFNear end)
     bind(dofN.FocusLost, function()
         local v = tonumber(dofN.Text)
-        if v then G.DOFNear = math.clamp(v,0,10); dofEff.NearIntensity = v; saveSettingsFull() end
+        if v then 
+            G.DOFNear = math.clamp(v,0,10)
+            local eff = safeGet("DepthOfFieldEffect", "SolaraDOF")
+            if eff then eff.NearIntensity = v end
+            saveSettingsFull() 
+        end
     end)
     step(44)
 
+    -- ATMOSPHERE
     toggleButton(GPage, "Atmosphere", G.AtmoEnabled,
         UDim2.fromOffset(20,GY.y), UDim2.fromOffset(488,28),
         function(v)
             G.AtmoEnabled = v
             if v then
-                local a = Lighting:FindFirstChild("SolaraAtmosphere")
-                if not a then
-                    a = Instance.new("Atmosphere"); a.Name="SolaraAtmosphere"; a.Parent=Lighting
-                end
-                a.Density=G.AtmoDensity; a.Offset=G.AtmoOffset
-                a.Glare=G.AtmoGlare; a.Haze=G.AtmoHaze
+                local a = safeCreate("Atmosphere", "SolaraAtmosphere")
+                a.Density = G.AtmoDensity; a.Offset = G.AtmoOffset
+                a.Glare = G.AtmoGlare; a.Haze = G.AtmoHaze
                 if G.AtmoColor then a.Color = G.AtmoColor end
                 if G.AtmoDecay then a.Decay = G.AtmoDecay end
             else
-                local a = Lighting:FindFirstChild("SolaraAtmosphere")
-                if a then a:Destroy() end
+                destroyEff("SolaraAtmosphere")
             end
             saveSettingsFull()
         end,
@@ -311,7 +423,7 @@ return function(S)
             local v = tonumber(p.Text)
             if v then
                 G[key] = math.clamp(v, minV, maxV)
-                local a = Lighting:FindFirstChild("SolaraAtmosphere")
+                local a = safeGet("Atmosphere", "SolaraAtmosphere")
                 if a then a[propName] = G[key] end
                 saveSettingsFull()
             end
@@ -322,13 +434,56 @@ return function(S)
     atmoProp("Atmo Offset",  "AtmoOffset",  0, 10, "Offset")
     atmoProp("Atmo Glare",   "AtmoGlare",   0, 100, "Glare")
     atmoProp("Atmo Haze",    "AtmoHaze",    0, 100, "Haze")
+    
     colorSwatch(GPage, "Atmo Color", UDim2.fromOffset(20,GY.y), UDim2.fromOffset(240,42),
         function() return G.AtmoColor or Color3.fromRGB(199,199,199) end,
-        function(c) G.AtmoColor = c; local a=Lighting:FindFirstChild("SolaraAtmosphere"); if a then a.Color=c end; saveSettingsFull() end, "Atmosphere Color")
+        function(c) 
+            G.AtmoColor = c
+            local a = safeGet("Atmosphere", "SolaraAtmosphere")
+            if a then a.Color = c end
+            saveSettingsFull() 
+        end, "Atmosphere Color")
+        
     colorSwatch(GPage, "Atmo Decay", UDim2.fromOffset(268,GY.y), UDim2.fromOffset(240,42),
         function() return G.AtmoDecay or Color3.fromRGB(106,112,125) end,
-        function(c) G.Atmodecay = c; G.AtmoDecay = c; local a=Lighting:FindFirstChild("SolaraAtmosphere"); if a then a.Decay=c end; saveSettingsFull() end, "Atmosphere Decay")
+        function(c) 
+            G.AtmoDecay = c
+            local a = safeGet("Atmosphere", "SolaraAtmosphere")
+            if a then a.Decay = c end
+            saveSettingsFull() 
+        end, "Atmosphere Decay")
     step(48)
+
+    -- COLOR GRADING
+    toggleButton(GPage, "ColorGrading (Tonemapper)", G.ColorGradingEnabled,
+        UDim2.fromOffset(20,GY.y), UDim2.fromOffset(488,28),
+        function(v) 
+            G.ColorGradingEnabled = v
+            if v then
+                local eff = safeCreate("ColorGradingEffect", "SolaraCG")
+                pcall(function() eff.TonemapperPreset = Enum.TonemapperPreset[G.Tonemapper] end)
+                eff.Enabled = true
+            else
+                destroyEff("SolaraCG")
+            end
+            saveSettingsFull() 
+        end,
+        function() return G.ColorGradingEnabled end)
+    step(34)
+    local tonemappers = {"Default","Retro","ACES"}
+    local tmIdx = 1
+    for i,v in ipairs(tonemappers) do if v == G.Tonemapper then tmIdx = i end end
+    local tmBtn = selectBtn(GPage, "Tonemapper: "..tonemappers[tmIdx],
+        UDim2.fromOffset(20,GY.y), UDim2.fromOffset(488,28), function() end)
+    bind(tmBtn.MouseButton1Click, function()
+        tmIdx = tmIdx % #tonemappers + 1
+        G.Tonemapper = tonemappers[tmIdx]
+        tmBtn.Text = "Tonemapper: "..tonemappers[tmIdx]
+        local eff = safeGet("ColorGradingEffect", "SolaraCG")
+        if eff then pcall(function() eff.TonemapperPreset = Enum.TonemapperPreset[G.Tonemapper] end) end
+        saveSettingsFull()
+    end)
+    step(34)
 
     -- ===== SKY =====
     sectionHdr("SKY PRESETS")
@@ -441,52 +596,6 @@ return function(S)
         if v then G.SkyRotateSpeed = math.clamp(v,-360,360); saveSettingsFull() end
     end)
     step(48)
-
-    sectionHdr("SUN / MOON / STARS")
-    local sunIn = settingBlock(GPage, "Sun Angular Size", G.SunAngularSize or 21,
-        UDim2.fromOffset(20,GY.y), UDim2.fromOffset(240,38), 11, function() return G.SunAngularSize end)
-    bind(sunIn.FocusLost, function()
-        local v = tonumber(sunIn.Text)
-        if v then
-            G.SunAngularSize = math.clamp(v,0,100)
-            local s = Lighting:FindFirstChildOfClass("Sky")
-            if s then s.SunAngularSize = G.SunAngularSize end
-            saveSettingsFull()
-        end
-    end)
-    local moonIn = settingBlock(GPage, "Moon Angular Size", G.MoonAngularSize or 11,
-        UDim2.fromOffset(268,GY.y), UDim2.fromOffset(240,38), 11, function() return G.MoonAngularSize end)
-    bind(moonIn.FocusLost, function()
-        local v = tonumber(moonIn.Text)
-        if v then
-            G.MoonAngularSize = math.clamp(v,0,100)
-            local s = Lighting:FindFirstChildOfClass("Sky")
-            if s then s.MoonAngularSize = G.MoonAngularSize end
-            saveSettingsFull()
-        end
-    end)
-    step(44)
-    toggleButton(GPage, "Celestial Bodies Shown", G.CelestialBodiesShown ~= false,
-        UDim2.fromOffset(20,GY.y), UDim2.fromOffset(240,38),
-        function(v)
-            G.CelestialBodiesShown = v
-            local s = Lighting:FindFirstChildOfClass("Sky")
-            if s then s.CelestialBodiesShown = v end
-            saveSettingsFull()
-        end,
-        function() return G.CelestialBodiesShown ~= false end)
-    local starCountIn = settingBlock(GPage, "Star Count", G.StarCount or 3000,
-        UDim2.fromOffset(268,GY.y), UDim2.fromOffset(240,38), 11, function() return G.StarCount end)
-    bind(starCountIn.FocusLost, function()
-        local v = tonumber(starCountIn.Text)
-        if v then
-            G.StarCount = math.clamp(v,0,10000)
-            local s = Lighting:FindFirstChildOfClass("Sky")
-            if s then s.StarCount = G.StarCount end
-            saveSettingsFull()
-        end
-    end)
-    step(50)
 
     -- ===== PARTICLES =====
     sectionHdr("PARTICLES")
@@ -886,24 +995,42 @@ return function(S)
         if G.FogEnd ~= nil then Lighting.FogEnd = G.FogEnd end
         if G.FogColor then Lighting.FogColor = G.FogColor end
 
-        local blur = getEff("BlurEffect", "SolaraBlur")
-        blur.Size = G.BlurSize; blur.Enabled = G.BlurEnabled
-        local bloom = getEff("BloomEffect", "SolaraBloom")
-        bloom.Intensity = G.BloomIntensity; bloom.Size = G.BloomSize
-        bloom.Threshold = G.BloomThreshold; bloom.Enabled = G.BloomEnabled
-        local cc = getEff("ColorCorrectionEffect", "SolaraCC")
-        cc.Brightness = G.CCBrightness; cc.Contrast = G.CCContrast; cc.Saturation = G.CCSaturation
-        if G.CCTint then cc.TintColor = G.CCTint end
-        cc.Enabled = G.CCEnabled
-        local sr = getEff("SunRaysEffect", "SolaraSunRays")
-        sr.Intensity = G.SRIntensity; sr.Spread = G.SRSpread; sr.Enabled = G.SunRaysEnabled
-        local dof = getEff("DepthOfFieldEffect", "SolaraDOF")
-        dof.FarIntensity = G.DOFFar; dof.FocusDistance = G.DOFFocus
-        dof.InFocusRadius = G.DOFRadius; dof.NearIntensity = G.DOFNear
-        dof.Enabled = G.DOFEnabled
-        local cg = getEff("ColorGradingEffect", "SolaraCG")
-        cg.Enabled = G.ColorGradingEnabled
-        pcall(function() cg.TonemapperPreset = Enum.TonemapperPreset[G.Tonemapper] end)
+        -- Безопасное применение эффектов (только если включены)
+        if G.BlurEnabled then
+            local blur = safeCreate("BlurEffect", "SolaraBlur")
+            blur.Size = G.BlurSize; blur.Enabled = true
+        else destroyEff("SolaraBlur") end
+        
+        if G.BloomEnabled then
+            local bloom = safeCreate("BloomEffect", "SolaraBloom")
+            bloom.Intensity = G.BloomIntensity; bloom.Size = G.BloomSize
+            bloom.Threshold = G.BloomThreshold; bloom.Enabled = true
+        else destroyEff("SolaraBloom") end
+        
+        if G.CCEnabled then
+            local cc = safeCreate("ColorCorrectionEffect", "SolaraCC")
+            cc.Brightness = G.CCBrightness; cc.Contrast = G.CCContrast; cc.Saturation = G.CCSaturation
+            if G.CCTint then cc.TintColor = G.CCTint end
+            cc.Enabled = true
+        else destroyEff("SolaraCC") end
+
+        if G.SunRaysEnabled then
+            local sr = safeCreate("SunRaysEffect", "SolaraSunRays")
+            sr.Intensity = G.SRIntensity; sr.Spread = G.SRSpread; sr.Enabled = true
+        else destroyEff("SolaraSunRays") end
+        
+        if G.DOFEnabled then
+            local dof = safeCreate("DepthOfFieldEffect", "SolaraDOF")
+            dof.FarIntensity = G.DOFFar; dof.FocusDistance = G.DOFFocus
+            dof.InFocusRadius = G.DOFRadius; dof.NearIntensity = G.DOFNear
+            dof.Enabled = true
+        else destroyEff("SolaraDOF") end
+
+        if G.ColorGradingEnabled then
+            local cg = safeCreate("ColorGradingEffect", "SolaraCG")
+            pcall(function() cg.TonemapperPreset = Enum.TonemapperPreset[G.Tonemapper] end)
+            cg.Enabled = true
+        else destroyEff("SolaraCG") end
 
         local skyInst = Lighting:FindFirstChildOfClass("Sky")
         if skyInst then
@@ -913,18 +1040,13 @@ return function(S)
             if G.MoonAngularSize ~= nil then skyInst.MoonAngularSize = G.MoonAngularSize end
         end
 
-        local atmo = Lighting:FindFirstChild("SolaraAtmosphere")
         if G.AtmoEnabled then
-            if not atmo then
-                atmo = Instance.new("Atmosphere"); atmo.Name = "SolaraAtmosphere"; atmo.Parent = Lighting
-            end
+            local atmo = safeCreate("Atmosphere", "SolaraAtmosphere")
             atmo.Density = G.AtmoDensity; atmo.Offset = G.AtmoOffset
             atmo.Glare = G.AtmoGlare; atmo.Haze = G.AtmoHaze
-            if G.AtmoColor then atmo.Color = G.Atmocol or G.AtmoColor end
-            if G.AtmoDecay then atmo.Decay = G.AtmoDecay end
-        elseif atmo then
-            atmo:Destroy()
-        end
+            if G.AtmoColor then atmo.Color = G.AtmoColor end
+            if G.Atmodecay then atmo.Decay = G.Atmodecay end
+        else destroyEff("SolaraAtmosphere") end
 
         if rebuildParticles then task.defer(rebuildParticles) end
     end
