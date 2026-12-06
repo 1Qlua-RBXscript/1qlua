@@ -21,6 +21,7 @@ return function(S)
         Position=UDim2.fromOffset(20,70), Size=UDim2.new(1,-40,0,2),
         BorderSizePixel=0, ZIndex=3,
     })
+    
     mk("TextLabel", P, {
         BackgroundTransparency=1, Position=UDim2.fromOffset(20,80),
         Size=UDim2.new(1,-40,0,14), Font=Enum.Font.Gotham,
@@ -154,7 +155,6 @@ return function(S)
         "Flight", function() return Config.Binds.Flight end,
         function(k) Config.Binds.Flight = k end)
 
-    -- === НОВОЕ: настройка скорости Vfly ===
     local VflySpeedIn = settingBlock(P, "Vfly Speed (studs/s)", Config.Flight.Speed,
         UDim2.fromOffset(20,458), UDim2.fromOffset(240,42), 11,
         function() return Config.Flight.Speed end)
@@ -162,6 +162,7 @@ return function(S)
         Config.Flight.Speed = math.clamp(tonumber(VflySpeedIn.Text) or 600, 10, 5000)
         VflySpeedIn.Text = tostring(Config.Flight.Speed); saveSettingsFull()
     end)
+    
     toggleButton(P, "Show Vfly Speed", false,
         UDim2.fromOffset(268,458), UDim2.fromOffset(240,42),
         function() end, function() return false end)
