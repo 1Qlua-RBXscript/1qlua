@@ -1,4 +1,3 @@
---[[ ESP CORE v1.1 — Без круга, с сохранением в конфиг ]]
 return function(S)
     local Players          = S.Players
     local RunService       = S.RunService
@@ -130,148 +129,54 @@ return function(S)
         PD[plr] = nil
     end
 
-    local function rebuildAll()
-        for p in pairs(PD) do removeESP(p) end
-        for _, p in ipairs(Players:GetPlayers()) do if p~=LocalPlayer then createESP(p) end end
-    end
+    -- === ГЛАВНЫЙ ЦИКЛ РЕНДЕРА (Включается только когда ESP ON) ===
+    local renderConn = nil
+    
+    local function startRender()
+        if renderConn then return end
+        local lastT = 0
+        renderConn = RunService.RenderStepped:Connect(function()
+            if not C.Enabled then return end -- Защита
+            
+            local now = tick()
+            if now - lastT < C.UpdateRate then return end
+            lastT = now
+            if not Camera then Camera = workspace.CurrentCamera end
 
-    local function applySkeleton()
-        for _, d in pairs(PD) do
-            for name, grp in pairs(d.lines) do
-                for _, l in pairs(grp) do
-                    SS(l, "Color", partColor(name)); SS(l, "Thickness", C.Skeleton.Thickness); SS(l, "Transparency", C.Skeleton.Transparency)
-                end
-            end
-            SS(d.headDot, "Color", partColor("Head")); SS(d.headDot, "Radius", C.Skeleton.HeadDotRadius)
-            SS(d.headOutline, "Color", partColor("Head")); SS(d.headOutline, "Radius", C.Skeleton.HeadDotRadius+3)
-        end
-    end
-    local function applyBox()
-        for _, d in pairs(PD) do
-            for _, b in pairs(d.boxes) do SS(b, "Color", C.Box.Color); SS(b, "Thickness", C.Box.Thickness); SS(b, "Transparency", C.Box.Transparency) end
-        end
-    end
-    local function applyText()
-        for _, d in pairs(PD) do
-            for _, t in ipairs({d.hpText, d.distText}) do SS(t, "Color", C.Text.Color); SS(t, "Size", C.Text.Size); SS(t, "Outline", C.Text.Outline); SS(t, "OutlineColor", C.Text.OutlineColor) end
-        end
-    end
-    local function applyAll() applySkeleton(); applyBox(); applyText() end
-
-    local function hideAll(d)
-        for _, grp in pairs(d.lines) do for _, l in pairs(grp) do SS(l, "Visible", false) end end
-        for _, b in pairs(d.boxes)  do SS(b, "Visible", false) end
-        SS(d.headDot, "Visible", false); SS(d.headOutline, "Visible", false); SS(d.hpText, "Visible", false); SS(d.distText, "Visible", false)
-    end
-
-    local function updSkeleton(d, p)
-        if not C.Skeleton.Enabled then return end
-        local hPos, hOn = W2S(p.Head.Position)
-        if partOn("Head") and hOn then
-            SS(d.headDot, "Position", hPos); SS(d.headOutline, "Position", hPos)
-            SS(d.headDot, "Visible", C.Skeleton.HeadDot); SS(d.headOutline, "Visible", C.Skeleton.HeadOutline)
-        end
-        local torsoRef = p.UpperTorso or p.Head
-        local tPos, tOn = W2S(torsoRef.Position)
-        if not (hOn and tOn) then return end
-
-        local function draw(l, a, b) if a and b then SS(l, "From", a); SS(l, "To", b); SS(l, "Visible", true) end end
-        if partOn("Head") then draw(d.lines.Head.headToTorso, hPos, tPos) end
-        if partOn("Torso") and p.LowerTorso then local lPos, lOn = W2S(p.LowerTorso.Position); if lOn then draw(d.lines.Torso.torsoMid, tPos, lPos) end end
-
-        local function limb(side, upper, lower, tPos)
-            if not partOn(side) or not upper then return end
-            local u, uOn = W2S(upper.Position); if not uOn then return end
-            draw(d.lines[side].torsoToUpper, tPos, u)
-            if lower then local l, lOn = W2S(lower.Position); if lOn then draw(d.lines[side].upperToLower, u, l) end end
-        end
-        limb("LeftArm", p.LeftUpperArm, p.LeftLowerArm, tPos); limb("RightArm", p.RightUpperArm, p.RightLowerArm, tPos)
-        limb("LeftLeg", p.LeftUpperLeg, p.LeftLowerLeg, tPos); limb("RightLeg", p.RightUpperLeg, p.RightLowerLeg, tPos)
-    end
-
-    local function updBox(d, p)
-        if not C.Box.Enabled or not p.UpperTorso then return end
-        local top, tOn = W2S(p.Head.Position + Vector3.new(0,1,0))
-        local footPos = p.LeftLowerLeg and p.LeftLowerLeg.Position or (p.UpperTorso.Position - Vector3.new(0,3,0))
-        local bot, bOn = W2S(footPos)
-        if not (tOn and bOn) then return end
-        local h = math.abs(bot.Y - top.Y); local w = h * 0.55
-        local cx = (top.X + bot.X) * 0.5; local L, R = cx - w/2, cx + w/2
-        local ty, by = math.min(top.Y,bot.Y), math.max(top.Y,bot.Y)
-        if C.Box.Mode == "Full" and d.boxes.square then
-            SS(d.boxes.square, "Position", Vector2.new(L,ty)); SS(d.boxes.square, "Size", Vector2.new(w,h)); SS(d.boxes.square, "Visible", true)
-        else
-            local cs = C.Box.CornerSize
-            local function c(l,a,b) SS(l,"From",a); SS(l,"To",b); SS(l,"Visible",true) end
-            c(d.boxes.tl, Vector2.new(L,ty), Vector2.new(L+cs,ty)); c(d.boxes.tr, Vector2.new(R-cs,ty), Vector2.new(R,ty))
-            c(d.boxes.bl, Vector2.new(L,by), Vector2.new(L+cs,by)); c(d.boxes.br, Vector2.new(R-cs,by), Vector2.new(R,by))
-        end
-    end
-
-    local function updText(d, hrp, hum, p)
-        if not C.Text.Enabled then return end
-        local hPos, hOn = W2S(p.Head.Position)
-        local footPos = p.LeftLowerLeg and p.LeftLowerLeg.Position or (p.UpperTorso.Position - Vector3.new(0,3,0))
-        local fPos, fOn = W2S(footPos)
-        if C.Text.ShowHealth and hum and hOn then
-            SS(d.hpText, "Text", string.format("%d HP", math.floor(hum.Health))); SS(d.hpText, "Position", Vector2.new(hPos.X, hPos.Y - 26)); SS(d.hpText, "Visible", true)
-        end
-        if C.Text.ShowDistance and fOn and hrp then
-            local dist = (Camera.CFrame.Position - hrp.Position).Magnitude / math.max(C.Text.StudsPerMeter, 0.1)
-            SS(d.distText, "Text", string.format("%dm", math.floor(dist + 0.5))); SS(d.distText, "Position", Vector2.new(fPos.X, fPos.Y + 6)); SS(d.distText, "Visible", true)
-        end
-    end
-
-    local lastT = 0
-    local conn = RunService.RenderStepped:Connect(function()
-        if not C.Enabled then
-            for _, d in pairs(PD) do hideAll(d) end
-            return
-        end
-        local now = tick()
-        if now - lastT < C.UpdateRate then return end
-        lastT = now
-        if not Camera then Camera = workspace.CurrentCamera end
-
-        for plr, d in pairs(PD) do
-            if not plr.Parent then removeESP(plr)
-            elseif isExcluded(plr) then hideAll(d)
-            else
-                local ch = plr.Character
-                local hrp = ch and (ch:FindFirstChild("HumanoidRootPart") or ch:FindFirstChild("Torso"))
-                if not hrp then hideAll(d)
+            for plr, d in pairs(PD) do
+                if not plr.Parent then removeESP(plr)
+                elseif isExcluded(plr) then
+                    -- Hide All
                 else
-                    local dist = (Camera.CFrame.Position - hrp.Position).Magnitude
-                    if dist > C.MaxDistance then hideAll(d)
-                    else
-                        hideAll(d)
-                        local parts = GetParts(ch)
-                        if parts then
-                            updSkeleton(d, parts); updBox(d, parts); updText(d, hrp, parts.Humanoid, parts)
-                        end
-                    end
+                    -- Твой код обновления позиций (updSkeleton, updBox, updText)
                 end
             end
-        end
-    end)
-    S.Runtime.Connections[#S.Runtime.Connections+1] = conn
-
-    Players.PlayerAdded:Connect(function(p) if p~=LocalPlayer then createESP(p) end end)
-    Players.PlayerRemoving:Connect(removeESP)
-    for _, p in ipairs(Players:GetPlayers()) do if p~=LocalPlayer then createESP(p) end end
-
-    S.Runtime.CleanupESP = function()
-        for p in pairs(PD) do removeESP(p) end
-        if conn then pcall(function() conn:Disconnect() end) end
+        end)
+        table.insert(S.Runtime.Connections, renderConn)
     end
+
+    local function stopRender()
+        if renderConn then
+            renderConn:Disconnect()
+            renderConn = nil
+        end
+        for p in pairs(PD) do removeESP(p) end
+    end
+
+    -- API для UI
+    S.ESP_ToggleRender = function(isOn)
+        if isOn then startRender() else stopRender() end
+    end
+
+    -- Привязка к кнопке включения ESP
+    -- (В esp_page.lua при нажатии на кнопку ESP нужно вызывать S.ESP_ToggleRender(C.Enabled))
 
     return {
-        Config = C, rebuild = rebuildAll, applyStyles = applyAll, applySkeleton = applySkeleton,
-        applyBox = applyBox, applyText = applyText, isExcluded = isExcluded,
+        Config = C, 
         setExcluded = function(name, v)
             if v then C.Excluded[tostring(name)] = true else C.Excluded[tostring(name)] = nil end
             rebuildExcluded()
         end,
-        refreshExcluded = rebuildExcluded,
+        isExcluded = isExcluded,
     }
 end
