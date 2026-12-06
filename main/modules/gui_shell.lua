@@ -2,7 +2,6 @@ return function(S)
     local mk, corner, stroke = S.mk, S.corner, S.stroke
     local mkColor, ACCENT = S.mkColor, S.ACCENT
 
-    -- Используем готовый ScreenGui из main (в нём живёт loading-экран)
     local Gui = S.Gui
     if not Gui or not Gui.Parent then
         Gui = mk("ScreenGui", S.CoreGui, {
@@ -41,6 +40,8 @@ return function(S)
             CanvasSize=UDim2.new(), AutomaticCanvasSize=Enum.AutomaticSize.Y, ZIndex=2,
         })
     end
+    
+    -- Инициализация всех страниц
     S.AimPage      = makePage("AimPage")
     S.FlingPage    = makePage("FlingPage")
     S.LocalPage    = makePage("LocalPage")
@@ -50,20 +51,31 @@ return function(S)
     S.MarketPage   = makePage("MarketPage", true)
     S.CustomPage   = makePage("CustomPage", true)
     S.SetPage      = makePage("SetPage")
+    S.ESPPage      = makePage("ESPPage") -- Добавлена страница ESP
+
     S.AimPage.Visible = true
 
+    -- Регистрация вкладок
     S.TabPages = {
-        Aim=S.AimPage, Fling=S.FlingPage, Local=S.LocalPage, Teleport=S.TPPage,
-        Graphics=S.GraphicsPage, Config=S.ConfigPage, Market=S.MarketPage,
-        Custom=S.CustomPage, Settings=S.SetPage,
+        Aim=S.AimPage, 
+        Fling=S.FlingPage, 
+        Local=S.LocalPage, 
+        Teleport=S.TPPage,
+        ESP=S.ESPPage, -- Регистрация ESP
+        Graphics=S.GraphicsPage, 
+        Config=S.ConfigPage, 
+        Market=S.MarketPage,
+        Custom=S.CustomPage, 
+        Settings=S.SetPage,
     }
 
     S.Title = mk("TextLabel", Main, {
         BackgroundTransparency=1, Size=UDim2.new(1,-50,0,40),
-        Position=UDim2.fromOffset(46,0), Font=Enum.Font.Code, Text="1Qlua Multi v5",
+        Position=UDim2.fromOffset(46,0), Font=Enum.Font.Code, Text="1Qlua Multi v6.8",
         TextColor3=Color3.new(1,1,1), TextSize=16,
         TextXAlignment=Enum.TextXAlignment.Left, ZIndex=10,
     })
+    
     S.decoR = mk("ImageLabel", Main, {
         BackgroundTransparency=1, Position=UDim2.new(1,-38,0,5),
         Size=UDim2.fromOffset(28,28), Image=S.HEADER_IMAGE, BorderSizePixel=0, ZIndex=30,
