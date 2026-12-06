@@ -306,6 +306,41 @@ return function(S)
         end,
         function() return Config.UI.TabsOutline end)
 
+    -- ==========================================
+    -- НОВАЯ СЕКЦИЯ: ЗАГРУЗКА МОДУЛЕЙ (ОФФЛАЙН)
+    -- ==========================================
+    mk("TextLabel", P, {
+        BackgroundTransparency=1, Position=UDim2.fromOffset(20, 614),
+        Size=UDim2.new(1,-40,0,14), Font=Enum.Font.Gotham, Text="MODULE LOADER",
+        TextColor3=mkColor(160,160,170), TextSize=10,
+        TextXAlignment=Enum.TextXAlignment.Left, ZIndex=3,
+    })
+
+    S.toggleButton(P, "Use Local Modules (No GitHub)", Config.UI.UseLocalModules,
+        UDim2.fromOffset(20, 630), UDim2.fromOffset(240, 44),
+        function(v)
+            Config.UI.UseLocalModules = v
+            if saveSettingsFull then saveSettingsFull() end
+        end,
+        function() return Config.UI.UseLocalModules end)
+
+    local dlBtn = selectBtn(P, "Download All Modules to Cache", 
+        UDim2.fromOffset(268, 630), UDim2.fromOffset(240, 44), function() end)
+        
+    bind(dlBtn.MouseButton1Click, function()
+        if not S.downloadAllModules then return end
+        dlBtn.Text = "Downloading..."
+        dlBtn.TextColor3 = mkColor(255, 200, 0)
+        S.downloadAllModules(function(count)
+            dlBtn.Text = "Downloaded "..count.." modules!"
+            dlBtn.TextColor3 = S.COLOR_ON
+            task.delay(2, function() 
+                dlBtn.Text = "Download All Modules to Cache" 
+                dlBtn.TextColor3 = mkColor(220, 220, 225)
+            end)
+        end)
+    end)
+
     registerRefresh(function()
         if S.applyAppearance then pcall(S.applyAppearance) end
     end)
