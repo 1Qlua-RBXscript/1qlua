@@ -11,6 +11,7 @@ return function(S)
     do
         local NPCCache, NPCLookup = {}, {}
         local MouseAimState = { warned=false, prevDx=0, prevDy=0, orbitGuard=0 }
+        
         local function tryAddNPC(inst)
             if inst:IsA("Humanoid") then
                 task.defer(function()
@@ -24,11 +25,13 @@ return function(S)
                 end)
             end
         end
+        
         for _, d in ipairs(workspace:GetDescendants()) do tryAddNPC(d) end
         bind(workspace.DescendantAdded, tryAddNPC)
 
         local CurrentTarget = nil
         local function isPlayerObj(t) return typeof(t) == "Instance" and t:IsA("Player") end
+        
         local function isValidTarget(t)
             if not t then return false end
             if isPlayerObj(t) then
@@ -45,6 +48,7 @@ return function(S)
             local h = t:FindFirstChildOfClass("Humanoid")
             return h and h.Health > 0
         end
+        
         local function getHeadPos(t)
             if not t then return nil end
             if isPlayerObj(t) then
@@ -54,6 +58,7 @@ return function(S)
             local h = t:FindFirstChild("Head")
             return h and h.Position
         end
+        
         local function isAimingNow()
             if not Config.Aim.Active then return false end
             if Config.Aim.Mode == "Hold" then
@@ -64,11 +69,13 @@ return function(S)
             return false
         end
 
+        -- Анти-чит: цикл моментально прерывается, если аимбот выключен
         bind(RunService.RenderStepped, function()
             if not isAimingNow() then CurrentTarget = nil; return end
             local cam = workspace.CurrentCamera
             if not cam then return end
             if not isValidTarget(CurrentTarget) then CurrentTarget = nil end
+            
             if not CurrentTarget then
                 local mpos = UserInputService:GetMouseLocation()
                 local bestDist, bestTarget = Config.Aim.FOVRadius, nil
@@ -105,6 +112,7 @@ return function(S)
                 end
                 CurrentTarget = bestTarget
             end
+            
             if CurrentTarget then
                 local hp = getHeadPos(CurrentTarget)
                 if hp then
@@ -112,7 +120,7 @@ return function(S)
                         if type(mousemoverel) ~= "function" then
                             if not MouseAimState.warned then
                                 MouseAimState.warned = true
-                                warn("[Aimbot] mousemoverel недоступен. Исполнитель не поддерживает движение мыши.")
+                                warn("[Aimbot] mousemoverel недоступен.")
                             end
                         else
                             local locked = (UserInputService.MouseBehavior == Enum.MouseBehavior.LockCenter)
@@ -204,8 +212,7 @@ return function(S)
             if targetPart.Parent then table.insert(exclude, targetPart.Parent) end
             params.FilterDescendantsInstances = exclude
             params.IgnoreWater = true
-            local result = workspace:Raycast(cam.CFrame.Position,
-                targetPart.Position - cam.CFrame.Position, params)
+            local result = workspace:Raycast(cam.CFrame.Position, targetPart.Position - cam.CFrame.Position, params)
             return result ~= nil
         end
 
@@ -222,6 +229,7 @@ return function(S)
             local mpos = UserInputService:GetMouseLocation()
             local camPos = cam.CFrame.Position
             local best, bestDist = nil, math.huge
+            
             for _, p in ipairs(Players:GetPlayers()) do
                 if p ~= LocalPlayer and p.Character
                    and not (Blacklist[p.UserId] or Blacklist[tostring(p.UserId)])
@@ -252,16 +260,18 @@ return function(S)
             return best
         end
 
+        -- Анти-чит: если триггербот выключен, мы не сканируем игроков вообще
         bind(RunService.RenderStepped, function()
             if not Config.Aim.Triggerbot then return end
             local now = os.clock()
             if now - lastClickTime < (Config.Aim.TriggerCooldown / 1000) then return end
+            
             if getTriggerTarget() then
                 if clickMouse(Config.Aim.TriggerButton) then
                     lastClickTime = now
                 elseif not warnedBtn then
                     warnedBtn = true
-                    warn("[Triggerbot] Нет mouse1click/mouse2click/mouse1press в этом исполнителе.")
+                    warn("[Triggerbot] Нет поддержки кликов в этом исполнителе.")
                 end
             end
         end)
