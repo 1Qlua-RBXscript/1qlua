@@ -47,6 +47,7 @@ return function(S)
         flingAnti2 = RunService.Heartbeat:Connect(processAll)
         processAll()
     end
+    
     local function disableAntiFling()
         if flingAnti then flingAnti:Disconnect(); flingAnti = nil end
         if flingAnti2 then flingAnti2:Disconnect(); flingAnti2 = nil end
@@ -66,6 +67,7 @@ return function(S)
             end
         end
     end
+    
     local function enableNoClip()
         if flingNoClip then flingNoClip:Disconnect() end
         if flingNoClipChar then flingNoClipChar:Disconnect() end
@@ -76,6 +78,7 @@ return function(S)
             if Config.Fling.NoClip then noclipApply() end
         end)
     end
+    
     local function disableNoClip()
         if flingNoClip then flingNoClip:Disconnect(); flingNoClip = nil end
         if flingNoClipChar then flingNoClipChar:Disconnect(); flingNoClipChar = nil end
