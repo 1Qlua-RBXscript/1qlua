@@ -22,6 +22,8 @@ return function(S)
         Position=UDim2.fromOffset(20,70), Size=UDim2.new(1,-40,0,2),
         BorderSizePixel=0, ZIndex=3,
     })
+    
+    -- Player selection logic
     mk("TextLabel", P, {
         BackgroundTransparency=1, Position=UDim2.fromOffset(20,82),
         Size=UDim2.new(1,-40,0,14), Font=Enum.Font.Gotham,
@@ -57,6 +59,8 @@ return function(S)
         BorderSizePixel=0, ZIndex=3,
     })
     mk("UIListLayout", TPPlayerList, {Padding=UDim.new(0,5)})
+    
+    -- Offsets
     mk("TextLabel", P, {
         BackgroundTransparency=1, Position=UDim2.fromOffset(20,296),
         Size=UDim2.new(1,-40,0,14), Font=Enum.Font.Gotham,
@@ -84,6 +88,7 @@ return function(S)
         Config.TP.OffZ = tonumber(TPOffZ.Text) or 0
         TPOffZ.Text = tostring(Config.TP.OffZ); saveSettingsFull()
     end)
+    
     local TPRate = settingBlock(P, "Rate (per second)", Config.TP.Rate,
         UDim2.fromOffset(20,364), UDim2.fromOffset(240,42), 10,
         function() return Config.TP.Rate end)
@@ -98,17 +103,20 @@ return function(S)
         Config.TP.MinHeight = tonumber(TPMinH.Text) or -500
         TPMinH.Text = tostring(Config.TP.MinHeight); saveSettingsFull()
     end)
+    
     local TPOnceBtn = mk("TextButton", P, {
         Position=UDim2.fromOffset(20,416), Size=UDim2.fromOffset(240,36),
         Text="TP ALL ONCE", Font=Enum.Font.GothamBold, TextSize=13,
         TextColor3=mkColor(20,20,20), BorderSizePixel=0, AutoButtonColor=false, ZIndex=3,
     })
     corner(TPOnceBtn, 5); addBtnFx(TPOnceBtn); registerAccentButton(TPOnceBtn)
+    
     toggleButton(P, "Loop Follow", Config.TP.LoopActive,
         UDim2.fromOffset(268,416), UDim2.fromOffset(240,36),
         function(v) Config.TP.LoopActive = v; saveSettingsFull() end,
         function() return Config.TP.LoopActive end,
         { title="LOOP TELEPORT WARNING", msg="Continuously teleporting may be detected. Account ban possible.\n\nEnable?" })
+    
     keyBindBox(P, "Loop Key", UDim2.fromOffset(20,460), UDim2.fromOffset(240,32),
         "LoopFollow", function() return Config.Binds.LoopFollow end,
         function(k) Config.Binds.LoopFollow = k end)
@@ -117,7 +125,6 @@ return function(S)
         function(v) Config.TP.LookAt = v; saveSettingsFull() end,
         function() return Config.TP.LookAt end)
 
-    -- ========== НОВОЕ: скорость телепорта ==========
     local TPSpeed = settingBlock(P, "TP Speed (studs/s)", Config.TP.Speed,
         UDim2.fromOffset(20,504), UDim2.fromOffset(240,42), 10,
         function() return Config.TP.Speed end)
@@ -126,18 +133,14 @@ return function(S)
         TPSpeed.Text = tostring(Config.TP.Speed); saveSettingsFull()
     end)
 
-    --========== TP LOGIC (плавная телепортация) ==========
+    -- TP LOGIC
     local function smoothTP(myRoot, targetCFrame)
         if not myRoot then return false end
         if targetCFrame.Position.Y < Config.TP.MinHeight then return false end
         local speed = math.clamp(Config.TP.Speed or 50, 5, 1000)
         local distance = (myRoot.Position - targetCFrame.Position).Magnitude
         local duration = math.max(distance / speed, 0.05)
-        TweenService:Create(
-            myRoot,
-            TweenInfo.new(duration, Enum.EasingStyle.Linear, Enum.EasingDirection.Out),
-            { CFrame = targetCFrame }
-        ):Play()
+        TweenService:Create(myRoot, TweenInfo.new(duration, Enum.EasingStyle.Linear, Enum.EasingDirection.Out), { CFrame = targetCFrame }):Play()
         return true
     end
 
@@ -164,6 +167,7 @@ return function(S)
         end
         return list
     end
+    
     local function updateTPStatus()
         local n = 0
         for _ in pairs(Config.TP.SelectedUsers) do n = n + 1 end
@@ -177,6 +181,7 @@ return function(S)
             TPSelectAllBtn.TextColor3 = COLOR_OFF
         end
     end
+    
     bind(TPSelectAllBtn.MouseButton1Click, function()
         Config.TP.SelectAll = not Config.TP.SelectAll
         if Config.TP.SelectAll then
@@ -188,10 +193,12 @@ return function(S)
         end
         refreshAllUI(); updateTPStatus(); saveSettingsFull()
     end)
+    
     bind(TPClearBtn.MouseButton1Click, function()
         Config.TP.SelectedUsers = {}; Config.TP.SelectAll = false
         refreshAllUI(); updateTPStatus(); saveSettingsFull()
     end)
+    
     bind(TPOnceBtn.MouseButton1Click, function()
         task.spawn(function()
             local list = getSelectedPlayers()
@@ -202,6 +209,7 @@ return function(S)
             end
         end)
     end)
+    
     task.spawn(function()
         while Runtime.Running do
             local delay = 1 / math.clamp(Config.TP.Rate or 10, 1, 200)
@@ -218,7 +226,7 @@ return function(S)
         end
     end)
 
-    -- ========== НОВОЕ: NPC TELEPORT ==========
+    -- NPC TELEPORT (Оптимизировано)
     mk("TextLabel", P, {
         BackgroundTransparency=1, Position=UDim2.fromOffset(20,556),
         Size=UDim2.new(1,-40,0,14), Font=Enum.Font.Gotham,
@@ -242,7 +250,8 @@ return function(S)
         for _, p in ipairs(Players:GetPlayers()) do
             if p.Character then playerChars[p.Character] = true end
         end
-        for _, obj in ipairs(workspace:GetDescendants()) do
+        -- Используем GetChildren вместо GetDescendants для предотвращения лагов
+        for _, obj in ipairs(workspace:GetChildren()) do
             if obj:IsA("Model") and not playerChars[obj] then
                 local hum = obj:FindFirstChildOfClass("Humanoid")
                 local root = obj:FindFirstChild("HumanoidRootPart")
@@ -294,12 +303,16 @@ return function(S)
             bind(btn.MouseButton1Click, function() tpToNPCObj(npc) end)
         end
     end
+    
     rebuildNPCList()
 
+    -- Анти-чит/Оптимизация: обновляем список только когда вкладка открыта
     task.spawn(function()
         while Runtime.Running do
-            task.wait(3)
-            if Runtime.Running then pcall(rebuildNPCList) end
+            task.wait(5) -- Увеличено до 5 секунд
+            if Runtime.Running and P.Visible then 
+                pcall(rebuildNPCList) 
+            end
         end
     end)
 
